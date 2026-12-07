@@ -14,7 +14,7 @@ import toni.sodiumdynamiclights.SodiumDynamicLights;
 import dev.lambdaurora.lambdynlights.api.DynamicLightHandlers;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,7 +37,7 @@ public abstract class AbstractMinecartEntityMixin extends Entity implements Dyna
 	public abstract BlockState getDisplayBlockState();
 
 	@Unique
-	private int sodiumdynamiclights$luminance;
+	private int sodium_dynamic_lights$luminance;
 
 	public AbstractMinecartEntityMixin(EntityType<?> type, Level level) {
 		super(type, level);
@@ -51,7 +51,7 @@ public abstract class AbstractMinecartEntityMixin extends Entity implements Dyna
 				this.sdl$setDynamicLightEnabled(false);
 			} else {
 				if (!SodiumDynamicLights.get().config.getEntitiesLightSource().get() || !DynamicLightHandlers.canLightUp(this))
-					this.sodiumdynamiclights$luminance = 0;
+					this.sodium_dynamic_lights$luminance = 0;
 				else
 					this.sdl$dynamicLightTick();
 				SodiumDynamicLights.updateTracking(this);
@@ -61,7 +61,7 @@ public abstract class AbstractMinecartEntityMixin extends Entity implements Dyna
 
 	@Override
 	public void sdl$dynamicLightTick() {
-		this.sodiumdynamiclights$luminance = Math.max(
+		this.sodium_dynamic_lights$luminance = Math.max(
 				Math.max(
 						this.isOnFire() ? 15 : 0,
 						this.getDisplayBlockState().getLightEmission()
@@ -72,6 +72,6 @@ public abstract class AbstractMinecartEntityMixin extends Entity implements Dyna
 
 	@Override
 	public int sdl$getLuminance() {
-		return this.sodiumdynamiclights$luminance;
+		return this.sodium_dynamic_lights$luminance;
 	}
 }

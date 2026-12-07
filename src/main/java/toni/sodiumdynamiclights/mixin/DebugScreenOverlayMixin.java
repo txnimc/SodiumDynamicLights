@@ -9,7 +9,8 @@
 
 package toni.sodiumdynamiclights.mixin;
 
-import toni.sodiumdynamiclights.SodiumDynamicLights;
+//? if <26.1 {
+/*import toni.sodiumdynamiclights.SodiumDynamicLights;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,13 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-/**
- * Adds a debug string for dynamic light sources tracking and updates.
- *
- * @author LambdAurora
- * @version 1.3.2
- * @since 1.3.2
- */
+// Adds a debug string for dynamic light sources tracking and updates (the F3 screen before 26.1).
 @Mixin(DebugScreenOverlay.class)
 public class DebugScreenOverlayMixin {
 	@Inject(method = "getGameInformation", at = @At("RETURN"))
@@ -48,3 +43,4 @@ public class DebugScreenOverlayMixin {
 		list.add(builder.toString());
 	}
 }
+*///?}

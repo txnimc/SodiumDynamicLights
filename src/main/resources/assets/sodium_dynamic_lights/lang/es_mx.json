@@ -1,0 +1,21 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "Fuentes de luz dinámica",
+  "sodium_dynamic_lights.menu.title": "Configuración de SodiumDynamicLights",
+  "sodium_dynamic_lights.menu.canvas.1": "Se recomienda deshabilitar la iluminación dinámica de las entidades con Canvas!",
+  "sodium_dynamic_lights.menu.canvas.2": "La iluminación dinámica con Canvas es pesado en rendimiento!",
+  "sodium_dynamic_lights.menu.tabs.general": "General",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "Entidades de bloque",
+  "sodium_dynamic_lights.option.light_sources.entities": "Entidades",
+  "sodium_dynamic_lights.option.light_sources.self": "Primera persona",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "Verificación de sensibilidad al agua",
+  "sodium_dynamic_lights.option.mode": "Iluminación dinámica",
+  "sodium_dynamic_lights.tooltip.block_entities": "Habilita la iluminación dinámica de entidades de bloque.",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "Establece el modo de iluminación dinámica del Creeper.\n%s - Deshabilita la iluminación dinámica del Creeper.\n%s - Establece una luminancia constante.\n%s - Establece una luminancia dinámica.",
+  "sodium_dynamic_lights.tooltip.entities": "Habilita la iluminación dinámica de entidades. Nota: los jugadores siempre están activos.",
+  "sodium_dynamic_lights.tooltip.mode.1": "Habilita iluminaciónes dinámica. Si está habilitado, un jugador con una antorcha iluminará el área, por ejemplo.",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s y %s se retrasarán un poco, pero minimizan las actualizaciones de luz.",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s es una iluminación dinámica suave.",
+  "sodium_dynamic_lights.tooltip.self_light_source": "Habilita la iluminación dinámica en primera persona. Se recomienda deshabilitar esto si estás utilizando shaders que tienen su propia iluminación dinámica.",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "Establece el modo de iluminación dinámica del TNT.\n%s - Deshabilita la iluminación dinámica TNT.\n%s - Establece una luminancia constante.\n%s - Establece una luminancia dinámica.",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Habilita la verificación de fuentes de luz sensibles al agua. Esto significa que algunos ítems no emitirán luz mientras estén sumergidos en agua."
+}

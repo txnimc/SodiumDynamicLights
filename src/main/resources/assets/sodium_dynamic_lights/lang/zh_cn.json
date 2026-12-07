@@ -1,0 +1,21 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "动态光照",
+  "sodium_dynamic_lights.menu.title": "SodiumDynamicLights设置",
+  "sodium_dynamic_lights.menu.canvas.1": "建议在使用Canvas时禁用实体动态光照！",
+  "sodium_dynamic_lights.menu.canvas.2": "目前动态光照与Canvas同时使用会非常地吃性能！",
+  "sodium_dynamic_lights.menu.tabs.general": "通用",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "方块实体",
+  "sodium_dynamic_lights.option.light_sources.entities": "实体",
+  "sodium_dynamic_lights.option.light_sources.self": "第一人称",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "水敏光源检查",
+  "sodium_dynamic_lights.option.mode": "动态光照",
+  "sodium_dynamic_lights.tooltip.block_entities": "启用方块实体的动态光照。",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "设置苦力怕的动态光照模式。\n- %s 禁用苦力怕动态光照。\n- %s 会设置一个恒定的亮度。\n- %s 会设置动态的亮度。",
+  "sodium_dynamic_lights.tooltip.entities": "启用实体动态光照。注：与玩家的设置相独立。",
+  "sodium_dynamic_lights.tooltip.mode.1": "启用动态光照。若启用，手持光源的玩家将照亮其附近。",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s 和 %s 会略有延迟，以减少光照更新。",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s 则是平滑动态光照。",
+  "sodium_dynamic_lights.tooltip.self_light_source": "启用第一人称动态光照。如果你使用自带动态光照的着色器，建议禁用该功能。",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "设置TNT的动态光照模式。\n- %s 禁用TNT动态光照。\n- %s 会设置一个恒定的亮度。\n- %s 会设置动态的亮度。",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "启用水敏光源检查。这意味着某些物品被浸没在水中时将不会发光。"
+}

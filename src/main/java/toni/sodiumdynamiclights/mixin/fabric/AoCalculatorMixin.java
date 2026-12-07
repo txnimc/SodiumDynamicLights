@@ -9,7 +9,9 @@
 
 package toni.sodiumdynamiclights.mixin.fabric;
 
-import toni.sodiumdynamiclights.SodiumDynamicLights;
+// Fabric API's Indigo renderer, used when Sodium is not installed (Minecraft before 26.1).
+//? if <26.1 {
+/*import toni.sodiumdynamiclights.SodiumDynamicLights;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,7 +28,7 @@ public abstract class AoCalculatorMixin {
 	@Dynamic
 	@Inject(method = "getLightmapCoordinates", at = @At(value = "RETURN", ordinal = 0), require = 0, cancellable = true, remap = false)
 	private static void onGetLightmapCoordinates(BlockAndTintGetter level, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir) {
-		if (!level.getBlockState(pos).isSolidRender(#if mc < 214 level, pos #endif) && SodiumDynamicLights.get().config.getDynamicLightsMode().isEnabled())
-			cir.setReturnValue(SodiumDynamicLights.get().getLightmapWithDynamicLight(pos, cir.getReturnValue()));
+		SodiumDynamicLights.onGetLightColor(level, pos, cir);
 	}
 }
+*///?}

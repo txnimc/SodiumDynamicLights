@@ -10,7 +10,7 @@
 package dev.lambdaurora.lambdynlights.api.item;
 
 import com.google.gson.JsonParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import toni.sodiumdynamiclights.SodiumDynamicLights;
@@ -53,8 +53,8 @@ public final class ItemLightSources {
 		ITEM_LIGHT_SOURCES.putAll(STATIC_ITEM_LIGHT_SOURCES);
 	}
 
-	private static void load(ResourceLocation resourceId, Resource resource) {
-		var id = #if AFTER_21_1 ResourceLocation.fromNamespaceAndPath #else new ResourceLocation #endif (resourceId.getNamespace(), resourceId.getPath().replace(".json", ""));
+	private static void load(Identifier resourceId, Resource resource) {
+		var id = SodiumDynamicLights.id(resourceId.getNamespace(), resourceId.getPath().replace(".json", ""));
 
 		try (var reader = new InputStreamReader(resource.open())) {
 			var json = JsonParser.parseReader(reader).getAsJsonObject();

@@ -64,19 +64,19 @@ public abstract class EntityMixin implements DynamicLightSource {
 	public abstract ChunkPos chunkPosition();
 
 	@Unique
-	protected int sodiumdynamiclights$luminance = 0;
+	protected int sodium_dynamic_lights$luminance = 0;
 	@Unique
-	private int sodiumdynamiclights$lastLuminance = 0;
+	private int sodium_dynamic_lights$lastLuminance = 0;
 	@Unique
-	private long sodiumdynamiclights$lastUpdate = 0;
+	private long sodium_dynamic_lights$lastUpdate = 0;
 	@Unique
-	private double sodiumdynamiclights$prevX;
+	private double sodium_dynamic_lights$prevX;
 	@Unique
-	private double sodiumdynamiclights$prevY;
+	private double sodium_dynamic_lights$prevY;
 	@Unique
-	private double sodiumdynamiclights$prevZ;
+	private double sodium_dynamic_lights$prevZ;
 	@Unique
-	private LongOpenHashSet sodiumdynamiclights$trackedLitChunkPos = new LongOpenHashSet();
+	private LongOpenHashSet sodium_dynamic_lights$trackedLitChunkPos = new LongOpenHashSet();
 
 	@Inject(method = "tick", at = @At("TAIL"))
 	public void onTick(CallbackInfo ci) {
@@ -86,9 +86,9 @@ public abstract class EntityMixin implements DynamicLightSource {
 				this.sdl$setDynamicLightEnabled(false);
 			} else {
 				this.sdl$dynamicLightTick();
-				if ((!SodiumDynamicLights.get().config.getEntitiesLightSource().get() && this.getType() != EntityType.PLAYER)
+				if ((!SodiumDynamicLights.get().config.getEntitiesLightSource().get() && this.getType() != net.minecraft.world.entity.EntityTypes.PLAYER)
 						|| !DynamicLightHandlers.canLightUp((Entity) (Object) this))
-					this.sodiumdynamiclights$luminance = 0;
+					this.sodium_dynamic_lights$luminance = 0;
 				SodiumDynamicLights.updateTracking(this);
 			}
 		}
@@ -122,7 +122,7 @@ public abstract class EntityMixin implements DynamicLightSource {
 
 	@Override
 	public void sdl$resetDynamicLight() {
-		this.sodiumdynamiclights$lastLuminance = 0;
+		this.sodium_dynamic_lights$lastLuminance = 0;
 	}
 
 	@Override
@@ -132,53 +132,53 @@ public abstract class EntityMixin implements DynamicLightSource {
 			return false;
 		if (mode.hasDelay()) {
 			long currentTime = System.currentTimeMillis();
-			if (currentTime < this.sodiumdynamiclights$lastUpdate + mode.getDelay()) {
+			if (currentTime < this.sodium_dynamic_lights$lastUpdate + mode.getDelay()) {
 				return false;
 			}
 
-			this.sodiumdynamiclights$lastUpdate = currentTime;
+			this.sodium_dynamic_lights$lastUpdate = currentTime;
 		}
 		return true;
 	}
 
 	@Override
 	public void sdl$dynamicLightTick() {
-		this.sodiumdynamiclights$luminance = this.isOnFire() ? 15 : 0;
+		this.sodium_dynamic_lights$luminance = this.isOnFire() ? 15 : 0;
 
 		int luminance = DynamicLightHandlers.getLuminanceFrom((Entity) (Object) this);
-		if (luminance > this.sodiumdynamiclights$luminance)
-			this.sodiumdynamiclights$luminance = luminance;
+		if (luminance > this.sodium_dynamic_lights$luminance)
+			this.sodium_dynamic_lights$luminance = luminance;
 	}
 
 	@Override
 	public int sdl$getLuminance() {
-		return this.sodiumdynamiclights$luminance;
+		return this.sodium_dynamic_lights$luminance;
 	}
 
 	@Override
-	public boolean sodiumdynamiclights$updateDynamicLight(@NotNull LevelRenderer renderer) {
+	public boolean sodium_dynamic_lights$updateDynamicLight(@NotNull LevelRenderer renderer) {
 		if (!this.sdl$shouldUpdateDynamicLight())
 			return false;
-		double deltaX = this.getX() - this.sodiumdynamiclights$prevX;
-		double deltaY = this.getY() - this.sodiumdynamiclights$prevY;
-		double deltaZ = this.getZ() - this.sodiumdynamiclights$prevZ;
+		double deltaX = this.getX() - this.sodium_dynamic_lights$prevX;
+		double deltaY = this.getY() - this.sodium_dynamic_lights$prevY;
+		double deltaZ = this.getZ() - this.sodium_dynamic_lights$prevZ;
 
 		int luminance = this.sdl$getLuminance();
 
-		if (Math.abs(deltaX) > 0.1D || Math.abs(deltaY) > 0.1D || Math.abs(deltaZ) > 0.1D || luminance != this.sodiumdynamiclights$lastLuminance) {
-			this.sodiumdynamiclights$prevX = this.getX();
-			this.sodiumdynamiclights$prevY = this.getY();
-			this.sodiumdynamiclights$prevZ = this.getZ();
-			this.sodiumdynamiclights$lastLuminance = luminance;
+		if (Math.abs(deltaX) > 0.1D || Math.abs(deltaY) > 0.1D || Math.abs(deltaZ) > 0.1D || luminance != this.sodium_dynamic_lights$lastLuminance) {
+			this.sodium_dynamic_lights$prevX = this.getX();
+			this.sodium_dynamic_lights$prevY = this.getY();
+			this.sodium_dynamic_lights$prevZ = this.getZ();
+			this.sodium_dynamic_lights$lastLuminance = luminance;
 
 			var newPos = new LongOpenHashSet();
 
 			if (luminance > 0) {
 				var entityChunkPos = this.chunkPosition();
-				var chunkPos = new BlockPos.MutableBlockPos(entityChunkPos.x, SectionPos.blockToSectionCoord(this.getEyeY()), entityChunkPos.z);
+				var chunkPos = new BlockPos.MutableBlockPos(entityChunkPos.x(), SectionPos.blockToSectionCoord(this.getEyeY()), entityChunkPos.z());
 
 				SodiumDynamicLights.scheduleChunkRebuild(renderer, chunkPos);
-				SodiumDynamicLights.updateTrackedChunks(chunkPos, this.sodiumdynamiclights$trackedLitChunkPos, newPos);
+				SodiumDynamicLights.updateTrackedChunks(chunkPos, this.sodium_dynamic_lights$trackedLitChunkPos, newPos);
 
 				var directionX = (this.getOnPos().getX() & 15) >= 8 ? Direction.EAST : Direction.WEST;
 				var directionY = ((int) Mth.floor(this.getEyeY()) & 15) >= 8 ? Direction.UP : Direction.DOWN;
@@ -196,23 +196,23 @@ public abstract class EntityMixin implements DynamicLightSource {
 						chunkPos.move(directionY); // Y
 					}
 					SodiumDynamicLights.scheduleChunkRebuild(renderer, chunkPos);
-					SodiumDynamicLights.updateTrackedChunks(chunkPos, this.sodiumdynamiclights$trackedLitChunkPos, newPos);
+					SodiumDynamicLights.updateTrackedChunks(chunkPos, this.sodium_dynamic_lights$trackedLitChunkPos, newPos);
 				}
 			}
 
 			// Schedules the rebuild of removed chunks.
-			this.sodiumdynamiclights$scheduleTrackedChunksRebuild(renderer);
+			this.sodium_dynamic_lights$scheduleTrackedChunksRebuild(renderer);
 			// Update tracked lit chunks.
-			this.sodiumdynamiclights$trackedLitChunkPos = newPos;
+			this.sodium_dynamic_lights$trackedLitChunkPos = newPos;
 			return true;
 		}
 		return false;
 	}
 
 	@Override
-	public void sodiumdynamiclights$scheduleTrackedChunksRebuild(@NotNull LevelRenderer renderer) {
+	public void sodium_dynamic_lights$scheduleTrackedChunksRebuild(@NotNull LevelRenderer renderer) {
 		if (Minecraft.getInstance().level == this.level)
-			for (long pos : this.sodiumdynamiclights$trackedLitChunkPos) {
+			for (long pos : this.sodium_dynamic_lights$trackedLitChunkPos) {
 				SodiumDynamicLights.scheduleChunkRebuild(renderer, pos);
 			}
 	}

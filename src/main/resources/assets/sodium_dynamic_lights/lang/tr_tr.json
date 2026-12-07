@@ -1,0 +1,18 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "Dinamik Işık Kaynakları",
+  "sodium_dynamic_lights.menu.title": "SodiumDynamicLights (LambDinamikIşıklar) Ayarları",
+  "sodium_dynamic_lights.menu.canvas.1": "Varlıkların dinamik ışıklandırmasını devre dışı bırakmanız Canvas'la beraber önerilir!",
+  "sodium_dynamic_lights.menu.canvas.2": "Canvas'la beraber dinamik ışıklandırma şu an yavaş performansta!",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "Varlıkları Engelle",
+  "sodium_dynamic_lights.option.light_sources.entities": "Varlıklar",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "Suya Duyarlılık Kontrolü",
+  "sodium_dynamic_lights.option.mode": "Dinamik Işıklar",
+  "sodium_dynamic_lights.tooltip.block_entities": "Blok varlıkların dinamik ışıklandırmasını etkinleştirir.",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "Creeper'a dinamik ışıklandırma ekler.\n- %s Creeper ışıklandırmasını devre dışı bırakır.\n- %s sabit bir ışıltı ekler.\n- %s dinamik bir ışıltı ekler.",
+  "sodium_dynamic_lights.tooltip.entities": "Varlıkların dinamik ışıklandırmasını etkinleştirir. Not: Oyuncularda her zaman aktiftir.",
+  "sodium_dynamic_lights.tooltip.mode.1": "Dinamık ışıkları etkinleştirir. Örneğin eğer bir oyuncu meşale tutuyorsa bulunduğu alanı aydınlatır.",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s ve %s arkada biraz gecikebilir (lag) ama ışık güncellemelerini azaltır.",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s bir yumuşak dinamik ışıklandırmadır.",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "TNT'ye dinamik ışıklandırma ekler.\n- %s TNT ışıklandırmasını devre dışı bırakır.\n- %s sabit bir ışıltı ekler.\n- %s dinamik bir ışıltı ekler.",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Suya duyarlı ışık kaynaklarını etkinleştirir. Bazı eşyalar suyun içinde batarken ışık yaymayacak."
+}

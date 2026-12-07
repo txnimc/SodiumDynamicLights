@@ -1,0 +1,21 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "Fonti luminose dinamiche",
+  "sodium_dynamic_lights.menu.title": "Impostazioni di SodiumDynamicLights",
+  "sodium_dynamic_lights.menu.canvas.1": "È raccomandato disattivare le luci dinamiche delle entità con Canvas!",
+  "sodium_dynamic_lights.menu.canvas.2": "Attualmente la luminosità dinamica è molto pesante con Canvas!",
+  "sodium_dynamic_lights.menu.tabs.general": "Generali",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "Blocchi Entità",
+  "sodium_dynamic_lights.option.light_sources.entities": "Entità",
+  "sodium_dynamic_lights.option.light_sources.self": "Prima Persona",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "Controllo Sensibilità nell'acqua",
+  "sodium_dynamic_lights.option.mode": "Luci dinamiche",
+  "sodium_dynamic_lights.tooltip.block_entities": "Attiva l'illuminazione dinamica delle entità blocco.",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "Imposta la modalità d'illuminazione dinamica dei Creeper.\n- %s disattiva l'illuminazione dinamica dei Creeper.\n- %s imposta una luminosità costante.\n- %s imposta una luminosità dinamica.",
+  "sodium_dynamic_lights.tooltip.entities": "Attiva l'illuminazione dinamica delle entità. Nota: l'illuminazione dinamica dei giocatori è sempre attiva.",
+  "sodium_dynamic_lights.tooltip.mode.1": "Attiva le luci dinamiche. Se attivo, per esempio, un giocatore con una torcia in mano emetterà luce.",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s e %s avranno un leggero ritardo ma minimizzeranno gli aggiornamenti della luce.",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s attiva l'illuminazione dinamica soffusa.",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "Imposta la modalità d'illuminazione dinamica della TNT.\n- %s disattiva l'illuminazione dinamica della TNT.\n- %s imposta una luminosità costante.\n- %s imposta una luminosità dinamica.",
+  "sodium_dynamic_lights.tooltip.self_light_source": "Abilita luci dinamiche in prima persona. È raccomandato disabilitarle se si usano shaders con la propria implementazione di luci dinamiche.",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Attiva il controllo delle fonti di luce sensibili all'acqua. Questo vuol dire che certi oggetti non emetteranno luce mentre sommersi."
+}

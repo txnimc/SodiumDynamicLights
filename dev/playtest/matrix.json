@@ -1,0 +1,39 @@
+{
+  "tiers": {
+    "quick": [
+      {
+        "targets": [
+          "26.3-fabric"
+        ],
+        "mode": "server",
+        "script": "server/smoke.txt"
+      }
+    ],
+    "servers": [
+      {
+        "targets": "all",
+        "mode": "server",
+        "script": "server/smoke.txt"
+      }
+    ],
+    "full": [
+      {
+        "targets": "all",
+        "mode": "server",
+        "script": "server/smoke.txt"
+      },
+      {
+        "targets": "all",
+        "mode": "client",
+        "script": "client/smoke.txt"
+      }
+    ],
+    "lights": [
+      {
+        "targets": "all",
+        "mode": "client",
+        "script": "client/lights.txt"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "Джерела динамічного освітлення",
+  "sodium_dynamic_lights.menu.title": "Налаштування SodiumDynamicLights",
+  "sodium_dynamic_lights.menu.canvas.1": "Рекомендовано відключати динамічне освітлення істот із модом Canvas!",
+  "sodium_dynamic_lights.menu.canvas.2": "Динамічне освітлення із модом Canvas наразі має низьку продуктивність!",
+  "sodium_dynamic_lights.menu.tabs.general": "Загальні",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "Блоки-істоти",
+  "sodium_dynamic_lights.option.light_sources.entities": "Істоти",
+  "sodium_dynamic_lights.option.light_sources.self": "Від першої особи",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "Перевірка чутливості до води",
+  "sodium_dynamic_lights.option.mode": "Динамічне освітлення",
+  "sodium_dynamic_lights.tooltip.block_entities": "Вмикає динамічне освітлення для блоків-істот.",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "Встановлює режим динамічного освітлення для Кріпера.\n- %s вимикає динамічне освітлення для Кріпера.\n- %s встановлює постійне освітлення.\n- %s встановлює динамічне освітлення.",
+  "sodium_dynamic_lights.tooltip.entities": "Вмикає динамічне освітлення істот. Примітка: для гравців завжди увімкнено.",
+  "sodium_dynamic_lights.tooltip.mode.1": "Вмикає динамічне освітлення. Для прикладу, якщо увімкнено то гравець, який тримає смолоскип, освітлюватиме область.",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s і %s будуть трохи відставати, але мінімізує оновлення світла.",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s це плавне динамічне освітлення.",
+  "sodium_dynamic_lights.tooltip.self_light_source": "Вмикає динамічне освітлення від першої особи. Рекомендується вимкнути це, якщо ви використовуєте шейдери, які мають власне динамічне освітлення.",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "Встановлює режим динамічного освітлення для динаміту.\n- %s вимикає динамічне освітлення для динаміту.\n- %s встановлює постійне освітлення.\n- %s встановлює динамічне освітлення.",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Вмикає перевірку чутливих до води джерел світла. Це означає, що деякі предмети не випромінюватимуть світло під час занурення у воду."
+}

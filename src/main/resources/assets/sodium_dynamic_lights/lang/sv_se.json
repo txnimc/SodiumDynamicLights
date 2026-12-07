@@ -1,0 +1,18 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "Dynamiska ljuskällor",
+  "sodium_dynamic_lights.menu.title": "SodiumDynamicLights-inställningar",
+  "sodium_dynamic_lights.menu.canvas.1": "Att avaktivera entities dynamiska ljus rekommenderas med Canvas!",
+  "sodium_dynamic_lights.menu.canvas.2": "Dynamiskt ljus med Canvas är prestandakrävande!",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "Blockentities",
+  "sodium_dynamic_lights.option.light_sources.entities": "Entities",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "Vattenkänslighetstest",
+  "sodium_dynamic_lights.option.mode": "Dynamiskt Ljus",
+  "sodium_dynamic_lights.tooltip.block_entities": "Aktiverar blockentitiers dynamiska ljus.",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "Aktiverar Creeperns dynamiska ljusläge.\n- %s avaktiverar Creeperns dynamiska ljus.\n- %s sätter en konstant luminans.\n- %s sätter en dynamisk luminans.",
+  "sodium_dynamic_lights.tooltip.entities": "Aktiverar entities dynamiska ljus. Notera: spelare är alltid aktiva.",
+  "sodium_dynamic_lights.tooltip.mode.1": "Aktiverar dynamiskt ljus. Om påslaget kommer t.ex. en spelare som håller en fackla lysa upp området.",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s och %s kommer att lagga lite bakom men minimerar ljusuppdateringar.",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s är jämnt dynamiskt ljus.",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "Sätter TNT:ns dynamiska ljusläge.\n- %s avaktiverar TNT:ns dynamiska ljus.\n- %s sätter en konstant luminans.\n- %s sätter en dynamisk luminans.",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Aktiverar det vattenkänsliga ljuskällstestet. Detta innebär att vissa föremål inte kommer att ge ifrån sig ljus när de är under vatten."
+}

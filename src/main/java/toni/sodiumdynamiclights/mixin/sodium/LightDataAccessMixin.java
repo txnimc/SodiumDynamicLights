@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LightDataAccessMixin {
 	@Dynamic
 	@Inject(method = "getLightmap", at = @At("RETURN"), remap = false, require = 0, cancellable = true)
-	private static void sodiumdynamiclights$getLightmap(int word, CallbackInfoReturnable<Integer> cir) {
+	private static void sodium_dynamic_lights$getLightmap(int word, CallbackInfoReturnable<Integer> cir) {
 		int lightmap = SodiumDynamicLightHandler.getLightmap(SodiumDynamicLightHandler.POS.get(), word, cir.getReturnValueI());
 		cir.setReturnValue(lightmap);
 	}

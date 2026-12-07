@@ -9,90 +9,174 @@
 
 package toni.sodiumdynamiclights;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import toni.sodiumdynamiclights.platform.Platform;
 
-
-
-#if FABRIC
-	import net.fabricmc.loader.api.FabricLoader;
-
-	#if AFTER_21_1
-    import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-	import net.neoforged.fml.config.ModConfig;
-    import net.neoforged.neoforge.common.ModConfigSpec;
-    import net.neoforged.neoforge.common.ModConfigSpec.*;
-    #endif
-
-    #if CURRENT_20_1
-	import fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry;
-	import net.minecraftforge.fml.config.ModConfig;
-	import net.minecraftforge.common.ForgeConfigSpec;
-	import net.minecraftforge.common.ForgeConfigSpec.*;
-    #endif
-#endif
-
-#if NEO
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.ModConfigSpec.*;
-#endif
-
-#if FORGE
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.common.ForgeConfigSpec.*;
-#endif
-
+/**
+ * The settings, kept in config/sodiumdynamiclights-client.toml. The file has the layout the 1.x releases wrote through
+ * the Forge config system (one [sodiumdynamiclights] table), so settings carry over, but it is read and written here:
+ * no config library is needed on any loader.
+ */
 public class DynamicLightsConfig {
-	public static final #if BEFORE_21_1 ForgeConfigSpec #else ModConfigSpec #endif SPECS;
+	public static final String FILE_NAME = "sodiumdynamiclights-client.toml";
+	private static final List<Value<?>> VALUES = new ArrayList<>();
 
-	public static final EnumValue<DynamicLightsMode> DYNAMIC_LIGHTS_MODE;
+	public static final EnumValue<DynamicLightsMode> DYNAMIC_LIGHTS_MODE =
+		new EnumValue<>("mode", DynamicLightsMode.REALTIME, "Lighting mode");
 
-	public static final BooleanValue ENTITIES_LIGHT_SOURCE;
-	public static final BooleanValue SELF_LIGHT_SOURCE;
-	public static final BooleanValue BLOCK_ENTITIES_LIGHT_SOURCE;
-	public static final BooleanValue WATER_SENSITIVE_CHECK;
+	public static final BooleanValue ENTITIES_LIGHT_SOURCE =
+		new BooleanValue("entities", false, "Enable entities light source.");
+	public static final BooleanValue SELF_LIGHT_SOURCE =
+		new BooleanValue("self", true, "Enable first-person player light source.");
+	public static final BooleanValue BLOCK_ENTITIES_LIGHT_SOURCE =
+		new BooleanValue("block_entities", true, "Enable block entities light source.");
+	public static final BooleanValue WATER_SENSITIVE_CHECK =
+		new BooleanValue("water_sensitive_check", true, "Enables water-sensitive light sources check. This means that water-sensitive items will not light up when submerged in water.");
 
-	public static final EnumValue<ExplosiveLightingMode> CREEPER_LIGHTING_MODE;
-	public static final EnumValue<ExplosiveLightingMode> TNT_LIGHTING_MODE;
+	public static final EnumValue<ExplosiveLightingMode> TNT_LIGHTING_MODE =
+		new EnumValue<>("tnt", ExplosiveLightingMode.SIMPLE, "TNT lighting mode. May be off, simple or fancy.");
+	public static final EnumValue<ExplosiveLightingMode> CREEPER_LIGHTING_MODE =
+		new EnumValue<>("creeper", ExplosiveLightingMode.OFF, "Creeper lighting mode. May be off, simple or fancy.");
 
-	public static final HashMap<String, Boolean> ENTITIES_SETTINGS;
+	public static final HashMap<String, Boolean> ENTITIES_SETTINGS = new HashMap<>();
 
+	/** The file, saved by {@code SPECS.save()} as before. */
+	public static final Specs SPECS = new Specs();
 
-	static {
-		var BUILDER = new Builder();
-		BUILDER.push("sodiumdynamiclights");
+	public static final class Specs {
+		private Specs() {
+		}
 
-		DYNAMIC_LIGHTS_MODE = BUILDER
-				.comment("Lighting mode")
-				.defineEnum("mode", DynamicLightsMode.REALTIME);
+		public void save() {
+			DynamicLightsConfig.save();
+		}
+	}
 
-		ENTITIES_LIGHT_SOURCE = BUILDER
-				.comment("Enable entities light source.")
-				.define("entities", false);
+	public abstract static class Value<T> {
+		final String key;
+		final String comment;
+		final T defaultValue;
+		volatile T value;
 
-		SELF_LIGHT_SOURCE = BUILDER
-				.comment("Enable first-person player light source.")
-				.define("self", true);
+		Value(String key, T defaultValue, String comment) {
+			this.key = key;
+			this.defaultValue = defaultValue;
+			this.value = defaultValue;
+			this.comment = comment;
+			VALUES.add(this);
+		}
 
-		BLOCK_ENTITIES_LIGHT_SOURCE = BUILDER
-				.comment("Enable block entities light source.")
-				.define("block_entities", true);
+		public T get() {
+			return this.value;
+		}
 
-		WATER_SENSITIVE_CHECK = BUILDER
-				.comment("Enables water-sensitive light sources check. This means that water-sensitive items will not light up when submerged in water.")
-				.define("water_sensitive_check", true);
+		public void set(T value) {
+			this.value = value;
+		}
 
-		TNT_LIGHTING_MODE = BUILDER
-				.comment("TNT lighting mode. May be off, simple or fancy.")
-				.defineEnum("tnt", ExplosiveLightingMode.SIMPLE);
+		public T getDefault() {
+			return this.defaultValue;
+		}
 
-		CREEPER_LIGHTING_MODE = BUILDER
-				.comment("Creeper lighting mode. May be off, simple or fancy.")
-				.defineEnum("creeper", ExplosiveLightingMode.OFF);
+		abstract void parse(String text);
 
-		ENTITIES_SETTINGS = new HashMap<>();
+		abstract String write();
 
-		BUILDER.pop();
-		SPECS = BUILDER.build();
+		String allowed() {
+			return null;
+		}
+	}
+
+	public static final class BooleanValue extends Value<Boolean> {
+		BooleanValue(String key, boolean defaultValue, String comment) {
+			super(key, defaultValue, comment);
+		}
+
+		@Override
+		void parse(String text) {
+			if (text.equalsIgnoreCase("true")) this.value = true;
+			else if (text.equalsIgnoreCase("false")) this.value = false;
+		}
+
+		@Override
+		String write() {
+			return String.valueOf(this.value);
+		}
+	}
+
+	public static final class EnumValue<E extends Enum<E>> extends Value<E> {
+		EnumValue(String key, E defaultValue, String comment) {
+			super(key, defaultValue, comment);
+		}
+
+		@Override
+		void parse(String text) {
+			for (E constant : this.defaultValue.getDeclaringClass().getEnumConstants()) {
+				if (constant.name().equalsIgnoreCase(text)) this.value = constant;
+			}
+		}
+
+		@Override
+		String write() {
+			return '"' + this.value.name() + '"';
+		}
+
+		@Override
+		String allowed() {
+			return Arrays.stream(this.defaultValue.getDeclaringClass().getEnumConstants()).map(Enum::name).collect(Collectors.joining(", "));
+		}
+	}
+
+	private static Path file() {
+		return Platform.get().configDir().resolve(FILE_NAME);
+	}
+
+	/** Reads the file if there is one, then writes it (so new settings and comments show up). */
+	public static void load() {
+		Path file = file();
+		if (Files.isRegularFile(file)) {
+			try {
+				for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+					line = line.trim();
+					int eq = line.indexOf('=');
+					if (line.isEmpty() || line.startsWith("#") || line.startsWith("[") || eq < 0) continue;
+					String key = line.substring(0, eq).trim();
+					String text = line.substring(eq + 1).trim();
+					if (text.length() >= 2 && (text.startsWith("\"") || text.startsWith("'"))) text = text.substring(1, text.length() - 1);
+					for (Value<?> value : VALUES) {
+						if (value.key.equals(key)) value.parse(text.toLowerCase(Locale.ROOT));
+					}
+				}
+			} catch (IOException | RuntimeException e) {
+				SodiumDynamicLights.LOG.warn("Could not read {}, using the defaults", file, e);
+			}
+		}
+		save();
+	}
+
+	public static synchronized void save() {
+		StringBuilder out = new StringBuilder("[sodiumdynamiclights]\n");
+		for (Value<?> value : VALUES) {
+			out.append("\t#").append(value.comment).append('\n');
+			if (value.allowed() != null) out.append("\t#Allowed Values: ").append(value.allowed()).append('\n');
+			out.append('\t').append(value.key).append(" = ").append(value.write()).append('\n');
+		}
+		try {
+			Path file = file();
+			Files.createDirectories(file.getParent());
+			Files.writeString(file, out.toString(), StandardCharsets.UTF_8);
+		} catch (IOException | RuntimeException e) {
+			SodiumDynamicLights.LOG.warn("Could not save {}", FILE_NAME, e);
+		}
 	}
 
 	/**

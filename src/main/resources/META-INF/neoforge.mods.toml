@@ -1,25 +1,23 @@
 modLoader = "javafml"
-loaderVersion="[1,)"
-license="${license}"
-showAsResourcePack=false
-
-issueTrackerURL = "https://github.com/${github}/${name}/issues"
+loaderVersion = "[1,)"
+license = "${license}"
 
 [[mods]]
-modId="${id}"
-version="${modversion}"
-displayName="${display_name}"
-authors="${author}, LambdAurora"
-description="${description}"
-logoFile="assets/${namespace}/textures/mod_logo.png"
-displayURL = "https://github.com/${github}/${name}/"
+modId = "${id}"
+version = "${version}"
+displayName = "${name}"
+authors = "${author}"
+displayURL = "${homepage}"
+${icon_key} = "assets/sodium_dynamic_lights/icon.png"
+description = '''${description}'''
+displayTest = "IGNORE_ALL_VERSION"
 
 [[mixins]]
-config = "mixins.${id}.json"
+config = "sodium_dynamic_lights.mixins.json"
 
-[[dependencies."${id}"]]
-modId="minecraft"
-mandatory=true
-versionRange="${mc}"
-ordering="NONE"
-side="BOTH"
+[[dependencies.${id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${mc},${mc_next})"
+ordering = "NONE"
+side = "BOTH"

@@ -1,0 +1,9 @@
+# Dedicated-server smoke test: the server boots to Done with the mod (playtest.py checks that, the mod's
+# "loaded on" log line, and the log for mixin failures and crashes), and commands work in the test world.
+# Steps: wait <seconds> | cmd <command> | check <name> <command> | expect <name> /<regex>/ <command> | logged <name> /<regex>/
+# Prefix a line with [>=1.21.11] (any Stonecutter-style predicate) to run it only on matching Minecraft versions.
+
+cmd forceload add 0 0
+check flat_world execute if block 0 -61 0 minecraft:grass_block
+expect seed /Seed/ seed
+logged server_started /Starting minecraft server version/

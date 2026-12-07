@@ -9,26 +9,20 @@
 
 package toni.sodiumdynamiclights;
 
-import com.google.common.collect.Lists;
-import dev.lambdaurora.lambdynlights.api.item.ItemLightSourceManager;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.PreparableReloadListener;
-import net.minecraft.server.packs.resources.ReloadableResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
 import toni.sodiumdynamiclights.accessor.WorldRendererAccessor;
-import dev.lambdaurora.lambdynlights.api.DynamicLightsInitializer;
+import toni.sodiumdynamiclights.platform.Platform;
+import toni.sodiumdynamiclights.playtest.PlaytestBoot;
 import dev.lambdaurora.lambdynlights.api.DynamicLightHandlers;
 import dev.lambdaurora.lambdynlights.api.item.ItemLightSources;
 
-import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.Creeper;
@@ -40,93 +34,26 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Predicate;
 
-import net.minecraft.server.packs.PackType;
-
-#if mc >= 215
-import net.minecraft.world.entity.EquipmentSlot;
-#endif
-
-#if AFTER_21_1
-import net.neoforged.fml.config.ModConfig;
-#endif
-
-#if FABRIC
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
-
-	#if mc >= 215
-	import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
-	#elif mc >= 211
-    import fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry;
-	#endif
-
-	#if AFTER_21_1
-    import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-	import net.neoforged.fml.config.ModConfig;
-    import net.neoforged.neoforge.common.ModConfigSpec;
-    import net.neoforged.neoforge.common.ModConfigSpec.*;
-    #endif
-
-    #if CURRENT_20_1
-    import fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry;
-	import net.minecraftforge.fml.config.ModConfig;
-	import net.minecraftforge.common.ForgeConfigSpec;
-	import net.minecraftforge.common.ForgeConfigSpec.*;
-    #endif
-
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-#endif
-
-#if NEO
-#if mc >= 215
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
-#else
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-#endif
-
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-#endif
-
-#if FORGE
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.common.ForgeConfig;
-#endif
-
 /**
- *
  * Represents the SodiumDynamicLights mod.
+ * <p>
+ * The static part is the common entry every loader calls first ({@link #init}, also on a dedicated server, where
+ * nothing else of this class is used). The instance is the client side: made by {@link SodiumDynamicLightsClient}.
  *
  * @author LambdAurora
  * @version 2.3.2
  * @since 1.0.0
  */
+public class SodiumDynamicLights {
+	public static final String MOD_ID = "sodium_dynamic_lights";
+	public static final String NAME = "Sodium Dynamic Lights";
+	public static final Logger LOG = LoggerFactory.getLogger(NAME);
 
-#if FORGELIKE
-@Mod("sodiumdynamiclights")
-#endif
-public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #endif {
-	public static final String NAMESPACE = "sodiumdynamiclights";
+	public static final String NAMESPACE = MOD_ID;
 	private static final double MAX_RADIUS = 7.75;
 	private static final double MAX_RADIUS_SQUARED = MAX_RADIUS * MAX_RADIUS;
 	private static SodiumDynamicLights INSTANCE;
@@ -137,147 +64,45 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 	private long lastUpdate = System.currentTimeMillis();
 	private int lastUpdateCount = 0;
 
-	public SodiumDynamicLights(#if NEO IEventBus modEventBus, ModContainer modContainer #endif) {
-		#if NEO
-		modEventBus.addListener(this::clientSetup);
-		modContainer.registerConfig(ModConfig.Type.CLIENT, DynamicLightsConfig.SPECS);
-		#endif
-
-		#if FORGE
-		var context = FMLJavaModLoadingContext.get();
-		var modEventBus = context.getModEventBus();
-		modEventBus.addListener(this::clientSetup);
-		ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, DynamicLightsConfig.SPECS);
-        #endif
+	/** Common entry: every loader's entry class calls this first, on the client and on a dedicated server. */
+	public static void init(Platform platform) {
+		Platform.set(platform);
+		PlaytestBoot.init();
+		LOG.info("{} loaded on {}", NAME, platform.loader());
 	}
 
-	#if FABRIC @Override #endif
+	public static Identifier id(String namespace, String path) {
+		//? if >=1.21 {
+		return Identifier.fromNamespaceAndPath(namespace, path);
+		//?} else {
+		/*return new Identifier(namespace, path);
+		*///?}
+	}
+
+	/** Client start (called once by SodiumDynamicLightsClient). */
 	public void onInitializeClient() {
 		INSTANCE = this;
 		this.log("Initializing SodiumDynamicLights...");
-
-		#if FABRIC
-			ClientLifecycleEvents.CLIENT_STOPPING.register((mc) -> {
-				DynamicLightsConfig.SPECS.save();
-			});
-
-			#if mc >= 215
-			ConfigRegistry.INSTANCE.register(SodiumDynamicLights.NAMESPACE, ModConfig.Type.CLIENT, DynamicLightsConfig.SPECS);
-			#elif AFTER_21_1
-			NeoForgeConfigRegistry.INSTANCE.register(SodiumDynamicLights.NAMESPACE, ModConfig.Type.CLIENT, DynamicLightsConfig.SPECS);
-			#else
-			ForgeConfigRegistry.INSTANCE.register(SodiumDynamicLights.NAMESPACE, ModConfig.Type.CLIENT, DynamicLightsConfig.SPECS);
-			#endif
-
-			#if mc >= 21
-			FabricLoader.getInstance().getEntrypointContainers("sodiumdynamiclights", DynamicLightsInitializer.class)
-					.stream().map(EntrypointContainer::getEntrypoint)
-					.forEach(dynamicLightsInitializer -> { dynamicLightsInitializer.onInitializeDynamicLights(); });
-			#endif
-
-			FabricLoader.getInstance().getEntrypointContainers("dynamiclights", DynamicLightsInitializer.class)
-					.stream().map(EntrypointContainer::getEntrypoint)
-					.forEach(dynamicLightsInitializer -> {
-						#if mc >= 211
-						try {
-							Arrays.stream(dynamicLightsInitializer.getClass().getDeclaredMethods())
-								.filter(method -> method.getName().equals("onInitializeDynamicLights") && method.getParameterCount() == 0)
-								.findFirst()
-								.get().invoke(dynamicLightsInitializer);
-						} catch (Exception e) {
-							try {
-								this.log("Mod " + dynamicLightsInitializer.toString() + " failed legacy dynamic lights API call, trying patch...");
-
-								Arrays.stream(dynamicLightsInitializer.getClass().getDeclaredMethods())
-									.filter(method -> method.getName().equals("onInitializeDynamicLights") && method.getParameterCount() == 1)
-									.findFirst()
-									.get().invoke(dynamicLightsInitializer, new ItemLightSourceManager() { });
-							} catch (Exception e2) {
-								this.log("Failed patched method. Dynamic lights integration for this mod will likely not work!");
-								this.log(e2.getMessage());
-							}
-						}
-						#else
-						dynamicLightsInitializer.onInitializeDynamicLights();
-						#endif
-					});
-
-			ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
-				@Override
-				public ResourceLocation getFabricId() {
-					#if AFTER_21_1
-					return ResourceLocation.fromNamespaceAndPath(NAMESPACE, "dynamiclights_resources");
-					#else
-					return new ResourceLocation(NAMESPACE, "dynamiclights_resources");
-					#endif
-				}
-
-				@Override
-				public void onResourceManagerReload(ResourceManager manager) {
-					ItemLightSources.load(manager);
-				}
-			});
-
-			WorldRenderEvents.START.register(context -> {
-				this.updateAll(context.worldRenderer());
-			});
-		#endif
-
-		#if FORGELIKE
-			registerReloadListener(PackType.CLIENT_RESOURCES, new SimplePreparableReloadListener() {
-				@Override
-				protected Object prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
-					return null;
-				}
-
-				@Override
-				protected void apply(Object object, ResourceManager resourceManager, ProfilerFiller profiler) {
-					ItemLightSources.load(resourceManager);
-				}
-			});
-		#endif
-
+		DynamicLightsConfig.load();
 		DynamicLightHandlers.registerDefaultHandlers();
 	}
 
-	#if FORGELIKE
-		@SubscribeEvent
-		public void clientSetup(FMLClientSetupEvent event) {
-			onInitializeClient();
-		}
+	/** The light color vanilla worked out for a position, with the dynamic light added (mixin LightCoordsMixin). */
+	public static void onGetLightColor(net.minecraft.world.level.BlockGetter level, BlockPos pos, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> cir) {
+		var mod = INSTANCE;
+		if (mod == null || !mod.config.getDynamicLightsMode().isEnabled()) return;
+		//? if >=1.21.2 {
+		boolean solid = level.getBlockState(pos).isSolidRender();
+		//?} else {
+		/*boolean solid = level.getBlockState(pos).isSolidRender(level, pos);
+		*///?}
+		if (!solid) cir.setReturnValue(mod.getLightmapWithDynamicLight(pos, cir.getReturnValue()));
+	}
 
-		private static List<PreparableReloadListener> serverDataReloadListeners = Lists.newArrayList();
-
-		public static void registerReloadListener(PackType type, SimplePreparableReloadListener listener) {
-			if (type == PackType.SERVER_DATA) {
-				serverDataReloadListeners.add(listener);
-			} else if (type == PackType.CLIENT_RESOURCES) {
-				registerClient(listener);
-			}
-		}
-
-		private static void registerClient(PreparableReloadListener listener) {
-			#if mc < 215
-			((ReloadableResourceManager) Minecraft.getInstance().getResourceManager()).registerReloadListener(listener);
-			#endif
-		}
-
-		#if mc >= 215
-		@SubscribeEvent
-		public static void addReloadListeners(AddServerReloadListenersEvent event) {
-			for (PreparableReloadListener listener : serverDataReloadListeners) {
-				event.addListener(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "data"), listener);
-			}
-		}
-		#else
-		@SubscribeEvent
-		public static void addReloadListeners(AddReloadListenerEvent event) {
-			for (PreparableReloadListener listener : serverDataReloadListeners) {
-				event.addListener(listener);
-			}
-		}
-		#endif
-    #endif
+	/** Client resources were (re)loaded: reads the item light sources (mixin ReloadableResourceManagerMixin). */
+	public static void onResourceReload(net.minecraft.server.packs.resources.ResourceManager manager) {
+		if (INSTANCE != null) ItemLightSources.load(manager);
+	}
 
 	/**
 	 * Updates all light sources.
@@ -295,7 +120,7 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 
 			this.lightSourcesLock.readLock().lock();
 			for (var lightSource : this.dynamicLightSources) {
-				if (lightSource.sodiumdynamiclights$updateDynamicLight(renderer)) this.lastUpdateCount++;
+				if (lightSource.sodium_dynamic_lights$updateDynamicLight(renderer)) this.lastUpdateCount++;
 			}
 			this.lightSourcesLock.readLock().unlock();
 		}
@@ -347,7 +172,7 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 			// lightmap is (skyLevel << 20 | blockLevel << 4)
 
 			// Get vanilla block light level.
-			int blockLevel = LightTexture.block(lightmap);
+			int blockLevel = (lightmap & 0xFFFF) >> 4;
 			if (dynamicLightLevel > blockLevel) {
 				// Equivalent to a << 4 bitshift with a little quirk: this one ensure more precision (more decimals are saved).
 				int luminance = (int) (dynamicLightLevel * 16.0);
@@ -469,7 +294,7 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 			it = dynamicLightSources.next();
 			if (it.equals(lightSource)) {
 				dynamicLightSources.remove();
-				lightSource.sodiumdynamiclights$scheduleTrackedChunksRebuild(Minecraft.getInstance().levelRenderer);
+				lightSource.sodium_dynamic_lights$scheduleTrackedChunksRebuild(Minecraft.getInstance().levelRenderer);
 				break;
 			}
 		}
@@ -490,7 +315,7 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 			dynamicLightSources.remove();
 			if (it.sdl$getLuminance() > 0)
 				it.sdl$resetDynamicLight();
-			it.sodiumdynamiclights$scheduleTrackedChunksRebuild(Minecraft.getInstance().levelRenderer);
+			it.sodium_dynamic_lights$scheduleTrackedChunksRebuild(Minecraft.getInstance().levelRenderer);
 		}
 
 		this.lightSourcesLock.writeLock().unlock();
@@ -512,7 +337,7 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 				dynamicLightSources.remove();
 				if (it.sdl$getLuminance() > 0)
 					it.sdl$resetDynamicLight();
-				it.sodiumdynamiclights$scheduleTrackedChunksRebuild(Minecraft.getInstance().levelRenderer);
+				it.sodium_dynamic_lights$scheduleTrackedChunksRebuild(Minecraft.getInstance().levelRenderer);
 				break;
 			}
 		}
@@ -587,8 +412,13 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 	}
 
 	public static void scheduleChunkRebuild(@NotNull LevelRenderer renderer, int x, int y, int z) {
-		if (Minecraft.getInstance().level != null)
-			((WorldRendererAccessor) renderer).sodiumdynamiclights$scheduleChunkRebuild(x, y, z, false);
+		if (Minecraft.getInstance().level != null) {
+			//? if >=26.3 {
+			((WorldRendererAccessor) Minecraft.getInstance().levelExtractor).sodium_dynamic_lights$scheduleChunkRebuild(x, y, z, false);
+			//?} else {
+			/*((WorldRendererAccessor) renderer).sodium_dynamic_lights$scheduleChunkRebuild(x, y, z, false);
+			*///?}
+		}
 	}
 
 	/**
@@ -637,18 +467,11 @@ public class SodiumDynamicLights #if FABRIC implements ClientModInitializer #end
 		boolean submergedInFluid = isEyeSubmergedInFluid(entity);
 		int luminance = 0;
 
-		#if mc >= 215
-		for (var equipmentSlot : EquipmentSlot.VALUES) {
+		for (var equipmentSlot : EquipmentSlot.values()) {
 			var equipped = entity.getItemBySlot(equipmentSlot);
 			if (!equipped.isEmpty())
 				luminance = Math.max(luminance, SodiumDynamicLights.getLuminanceFromItemStack(equipped, submergedInFluid));
 		}
-		#else
-		for (var equipped : entity.getAllSlots()) {
-			if (!equipped.isEmpty())
-				luminance = Math.max(luminance, SodiumDynamicLights.getLuminanceFromItemStack(equipped, submergedInFluid));
-		}
-		#endif
 
 
 

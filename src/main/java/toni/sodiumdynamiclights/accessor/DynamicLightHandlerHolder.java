@@ -21,13 +21,13 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 @ApiStatus.NonExtendable
 public interface DynamicLightHandlerHolder<T> {
-	@Nullable DynamicLightHandler<T> sodiumdynamiclights$getDynamicLightHandler();
+	@Nullable DynamicLightHandler<T> sodium_dynamic_lights$getDynamicLightHandler();
 
-	void sodiumdynamiclights$setDynamicLightHandler(DynamicLightHandler<T> handler);
+	void sodium_dynamic_lights$setDynamicLightHandler(DynamicLightHandler<T> handler);
 
-	boolean sodiumdynamiclights$getSetting();
+	boolean sodium_dynamic_lights$getSetting();
 
-	Component sodiumdynamiclights$getName();
+	Component sodium_dynamic_lights$getName();
 
 	@SuppressWarnings("unchecked")
 	static <T extends Entity> DynamicLightHandlerHolder<T> cast(EntityType<T> entityType) {

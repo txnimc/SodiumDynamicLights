@@ -1,0 +1,38 @@
+# Client smoke test, run by the mod's playtest director inside the real game (dev/playtest/README.md).
+# The world is a superflat one made by the dedicated server: grass at y -61, so players stand at y -60.
+
+hud off
+cmd time set 6000
+cmd weather clear
+[>=1.21.11] cmd gamerule advance_time false
+[<1.21.11] cmd gamerule doDaylightCycle false
+cmd gamemode creative @a
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 40
+
+java mod_loaded
+check flat_world execute if block 0 -61 0 minecraft:grass_block
+screen no_screen_open none
+
+camera back
+wait 10
+shot third_person
+
+# walk east for a second with the real movement key
+camera first
+look -90 0
+hold forward 20
+wait 30
+check walked execute if entity @p[x=2,y=-62,z=-1,dx=12,dy=5,dz=2]
+shot first_person
+
+# open and close the inventory with its key binding
+press inventory
+wait 10
+screen inventory_open CreativeModeInventoryScreen
+shot inventory
+close
+wait 5
+screen inventory_closed none
+
+logged director_ran /\[playtest\] finished/

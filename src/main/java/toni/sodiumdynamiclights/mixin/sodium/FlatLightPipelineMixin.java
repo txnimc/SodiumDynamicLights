@@ -32,10 +32,10 @@ public abstract class FlatLightPipelineMixin {
 			at = @At(value = "RETURN", ordinal = 1),
 			require = 0,
 			remap = false,
-			locals = LocalCapture.CAPTURE_FAILHARD,
+			locals = LocalCapture.CAPTURE_FAILSOFT,
 			cancellable = true
 	)
-	private void sodiumdynamiclights$getLightmap(
+	private void sodium_dynamic_lights$getLightmap(
 			BlockPos pos, Direction face, CallbackInfoReturnable<Integer> cir,
 			int word, int adjWord
 	) {

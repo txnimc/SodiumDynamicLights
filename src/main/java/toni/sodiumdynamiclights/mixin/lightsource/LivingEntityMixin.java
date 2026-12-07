@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin extends Entity implements DynamicLightSource {
 	@Unique
-	protected int sodiumdynamiclights$luminance;
+	protected int sodium_dynamic_lights$luminance;
 
 	public LivingEntityMixin(EntityType<?> type, Level level) {
 		super(type, level);
@@ -31,23 +31,23 @@ public abstract class LivingEntityMixin extends Entity implements DynamicLightSo
 	@Override
 	public void sdl$dynamicLightTick() {
 		if (!SodiumDynamicLights.get().config.getEntitiesLightSource().get() || !DynamicLightHandlers.canLightUp(this)) {
-			this.sodiumdynamiclights$luminance = 0;
+			this.sodium_dynamic_lights$luminance = 0;
 			return;
 		}
 
 		if (this.isOnFire() || this.isCurrentlyGlowing()) {
-			this.sodiumdynamiclights$luminance = 15;
+			this.sodium_dynamic_lights$luminance = 15;
 		} else {
-			this.sodiumdynamiclights$luminance = SodiumDynamicLights.getLivingEntityLuminanceFromItems((LivingEntity) (Object) this);
+			this.sodium_dynamic_lights$luminance = SodiumDynamicLights.getLivingEntityLuminanceFromItems((LivingEntity) (Object) this);
 		}
 
 		int luminance = DynamicLightHandlers.getLuminanceFrom(this);
-		if (luminance > this.sodiumdynamiclights$luminance)
-			this.sodiumdynamiclights$luminance = luminance;
+		if (luminance > this.sodium_dynamic_lights$luminance)
+			this.sodium_dynamic_lights$luminance = luminance;
 	}
 
 	@Override
 	public int sdl$getLuminance() {
-		return this.sodiumdynamiclights$luminance;
+		return this.sodium_dynamic_lights$luminance;
 	}
 }

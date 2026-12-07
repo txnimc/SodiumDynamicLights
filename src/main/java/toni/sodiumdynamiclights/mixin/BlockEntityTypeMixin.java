@@ -23,23 +23,23 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(BlockEntityType.class)
 public class BlockEntityTypeMixin<T extends BlockEntity> implements DynamicLightHandlerHolder<T> {
 	@Unique
-	private DynamicLightHandler<T> sodiumdynamiclights$lightHandler;
+	private DynamicLightHandler<T> sodium_dynamic_lights$lightHandler;
 	@Unique
-	private Boolean sodiumdynamiclights$setting;
+	private Boolean sodium_dynamic_lights$setting;
 
 	@Override
-	public @Nullable DynamicLightHandler<T> sodiumdynamiclights$getDynamicLightHandler() {
-		return this.sodiumdynamiclights$lightHandler;
+	public @Nullable DynamicLightHandler<T> sodium_dynamic_lights$getDynamicLightHandler() {
+		return this.sodium_dynamic_lights$lightHandler;
 	}
 
 	@Override
-	public void sodiumdynamiclights$setDynamicLightHandler(DynamicLightHandler<T> handler) {
-		this.sodiumdynamiclights$lightHandler = handler;
+	public void sodium_dynamic_lights$setDynamicLightHandler(DynamicLightHandler<T> handler) {
+		this.sodium_dynamic_lights$lightHandler = handler;
 	}
 
 	@Override
-	public boolean sodiumdynamiclights$getSetting() {
-		if (this.sodiumdynamiclights$setting == null) {
+	public boolean sodium_dynamic_lights$getSetting() {
+		if (this.sodium_dynamic_lights$setting == null) {
 			var self = (BlockEntityType<?>) (Object) this;
 			var id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(self);
 			if (id == null) {
@@ -50,18 +50,18 @@ public class BlockEntityTypeMixin<T extends BlockEntity> implements DynamicLight
 
 			var config = SodiumDynamicLights.get().config.getLightSettings();
 			if (!config.containsKey(path)) {
-				this.sodiumdynamiclights$setting = false;
+				this.sodium_dynamic_lights$setting = false;
 				return false;
 			}
 
-			this.sodiumdynamiclights$setting = config.getOrDefault(path, false);
+			this.sodium_dynamic_lights$setting = config.getOrDefault(path, false);
 		}
 
-		return this.sodiumdynamiclights$setting;
+		return this.sodium_dynamic_lights$setting;
 	}
 
 	@Override
-	public Component sodiumdynamiclights$getName() {
+	public Component sodium_dynamic_lights$getName() {
 		var self = (BlockEntityType<?>) (Object) this;
 		var id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(self);
 		if (id == null) {

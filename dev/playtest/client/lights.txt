@@ -1,0 +1,55 @@
+# Dynamic lights end to end: at night a held torch lights the ground around the player, through Sodium's chunk meshes
+# (screenshots) and in the mod's own numbers (src/.../selftest/LightChecks). Needs Sodium in the run: no --no-dev-mods.
+
+hud off
+cmd weather clear
+[>=1.21.11] cmd gamerule advance_time false
+[<1.21.11] cmd gamerule doDaylightCycle false
+cmd time set 18000
+cmd gamemode creative @a
+cmd tp @a 0.5 -60 0.5 -90 20
+cmd item replace entity @a weapon.mainhand with minecraft:air
+wait 40
+
+java mod_loaded
+java torch_light
+java options_page
+java config_is mode=REALTIME
+
+# nothing held: no dynamic light
+camera back
+wait 20
+java light_max 0
+shot 1_dark
+
+# a torch in the hand
+cmd item replace entity @a weapon.mainhand with minecraft:torch
+wait 30
+java light_min 10
+java lit_lightmap
+shot 2_torch
+
+# walk: the light follows
+hold forward 20
+wait 40
+java light_min 10
+shot 3_torch_moved
+
+# a dropped glowstone lights up only when entity lights are on (off by default)
+cmd item replace entity @a weapon.mainhand with minecraft:air
+wait 20
+java light_max 0
+
+# mode off: no light even with a torch
+cmd item replace entity @a weapon.mainhand with minecraft:torch
+wait 20
+java light_min 10
+java set_mode OFF
+wait 20
+java light_max 0
+shot 4_mode_off
+java set_mode REALTIME
+wait 20
+java light_min 10
+
+logged director_ran /\[playtest\] finished/

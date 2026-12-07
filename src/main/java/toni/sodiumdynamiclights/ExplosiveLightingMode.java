@@ -66,9 +66,9 @@ public enum ExplosiveLightingMode {
 
 
 	/**
-	 * Gets the explosives dynamic lighting mode from its ResourceLocation.
+	 * Gets the explosives dynamic lighting mode from its Identifier.
 	 *
-	 * @param id the ResourceLocation of the explosives dynamic lighting mode
+	 * @param id the Identifier of the explosives dynamic lighting mode
 	 * @return the explosives dynamic lighting mode if found, else empty
 	 */
 	public static @NotNull Optional<ExplosiveLightingMode> byId(@NotNull String id) {

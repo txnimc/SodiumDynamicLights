@@ -27,26 +27,26 @@ public abstract class EntityTypeMixin<T extends Entity> implements DynamicLightH
 	public abstract Component getDescription();
 
 	@Unique
-	private DynamicLightHandler<T> sodiumdynamiclights$lightHandler;
+	private DynamicLightHandler<T> sodium_dynamic_lights$lightHandler;
 	@Unique
-	private Boolean sodiumdynamiclights$setting;
+	private Boolean sodium_dynamic_lights$setting;
 
 	@Override
-	public @Nullable DynamicLightHandler<T> sodiumdynamiclights$getDynamicLightHandler() {
-		return this.sodiumdynamiclights$lightHandler;
+	public @Nullable DynamicLightHandler<T> sodium_dynamic_lights$getDynamicLightHandler() {
+		return this.sodium_dynamic_lights$lightHandler;
 	}
 
 	@Override
-	public void sodiumdynamiclights$setDynamicLightHandler(DynamicLightHandler<T> handler) {
-		this.sodiumdynamiclights$lightHandler = handler;
+	public void sodium_dynamic_lights$setDynamicLightHandler(DynamicLightHandler<T> handler) {
+		this.sodium_dynamic_lights$lightHandler = handler;
 	}
 
 	@Override
-	public boolean sodiumdynamiclights$getSetting() {
-		if (this.sodiumdynamiclights$setting == null) {
+	public boolean sodium_dynamic_lights$getSetting() {
+		if (this.sodium_dynamic_lights$setting == null) {
 			var self = (EntityType<?>) (Object) this;
 			var id = BuiltInRegistries.ENTITY_TYPE.getKey(self);
-			if (id.getNamespace().equals("minecraft") && id.getPath().equals("pig") && self != EntityType.PIG) {
+			if (id.getNamespace().equals("minecraft") && id.getPath().equals("pig") && self != net.minecraft.world.entity.EntityTypes.PIG) {
 				return false;
 			}
 
@@ -54,21 +54,21 @@ public abstract class EntityTypeMixin<T extends Entity> implements DynamicLightH
 
 			var config = SodiumDynamicLights.get().config.getLightSettings();
 			if (!config.containsKey(path)) {
-				this.sodiumdynamiclights$setting = false;
+				this.sodium_dynamic_lights$setting = false;
 				return false;
 			}
 
-			this.sodiumdynamiclights$setting = config.getOrDefault(path, false);
+			this.sodium_dynamic_lights$setting = config.getOrDefault(path, false);
 		}
 
-		return this.sodiumdynamiclights$setting;
+		return this.sodium_dynamic_lights$setting;
 	}
 
 	@Override
-	public Component sodiumdynamiclights$getName() {
+	public Component sodium_dynamic_lights$getName() {
 		var name = this.getDescription();
 		if (name == null) {
-			return Component.translatable("sodiumdynamiclights.dummy");
+			return Component.translatable("sodium_dynamic_lights.dummy");
 		}
 		return name;
 	}

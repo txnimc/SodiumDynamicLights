@@ -1,0 +1,21 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "Sumber Cahaya Dinamis",
+  "sodium_dynamic_lights.menu.title": "Pengaturan SodiumDynamicLights",
+  "sodium_dynamic_lights.menu.canvas.1": "Disarankan untuk menonaktifkan pencahayaan dinamis entitas dengan Canvas!",
+  "sodium_dynamic_lights.menu.canvas.2": "Pencahayaan dinamis dengan Canvas saat ini membutuhkan kinerja yang berat!",
+  "sodium_dynamic_lights.menu.tabs.general": "Umum",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "Entitas Blok",
+  "sodium_dynamic_lights.option.light_sources.entities": "Entitas",
+  "sodium_dynamic_lights.option.light_sources.self": "Sudut pandang orang pertama",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "Pemeriksaan Sensitivitas Air",
+  "sodium_dynamic_lights.option.mode": "Cahaya Dinamis",
+  "sodium_dynamic_lights.tooltip.block_entities": "Mengaktifkan pencahayaan dinamis blok entitas",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "Mengatur mode pencahayaan dinamis Creeper.\n- %s menonaktifkan pencahayaan dinamis Creeper.\n- %s mengaktifkan pencahayaan konstan.\n- %s mengatur pencahayaan dinamis.",
+  "sodium_dynamic_lights.tooltip.entities": "Mengaktifkan pencahayaan dinamis entitas. Catatan: pemain selalu aktif.",
+  "sodium_dynamic_lights.tooltip.mode.1": "Mengaktifkan lampu dinamis. Jika diaktifkan, pemain yang memegang obor akan menerangi area tersebut",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s dan %s akan sedikit lag tetapi meminimalkan pembaruan ringan.",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s adalah pencahayaan dinamis yang mulus.",
+  "sodium_dynamic_lights.tooltip.self_light_source": "Mengaktifkan pencahayaan dinamis orang pertama. Sebaiknya nonaktifkan ini jika kamu menggunakan shader yang memiliki pencahayaan dinamis sendiri.",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "Mengatur mode pencahayaan dinamis TNT.\n- %s menonaktifkan pencahayaan dinamis TNT.\n- %s menetapkan luminansi konstan.\n- %s menetapkan pencahayaan dinamis.",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Mengaktifkan pemeriksaan sumber cahaya yang sensitif terhadap air. Ini berarti beberapa item tidak akan memancarkan cahaya ketika terendam di dalam air."
+}

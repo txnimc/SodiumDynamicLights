@@ -27,7 +27,7 @@ public abstract class ArrayLightDataCacheMixin {
 
 	@Dynamic
 	@Inject(method = "get(III)I", at = @At("HEAD"), require = 0)
-	private void sodiumdynamiclights$storeLightPos(int x, int y, int z, CallbackInfoReturnable<Integer> cir) {
+	private void sodium_dynamic_lights$storeLightPos(int x, int y, int z, CallbackInfoReturnable<Integer> cir) {
 		if (!SodiumDynamicLights.get().config.getDynamicLightsMode().isEnabled())
 			return;
 

@@ -86,9 +86,9 @@ public enum DynamicLightsMode {
 	}
 
 	/**
-	 * Gets the dynamic lights mode from its ResourceLocation.
+	 * Gets the dynamic lights mode from its Identifier.
 	 *
-	 * @param id the ResourceLocation of the dynamic lights mode
+	 * @param id the Identifier of the dynamic lights mode
 	 * @return the dynamic lights mode if found, else empty
 	 */
 	public static @NotNull Optional<DynamicLightsMode> byId(@NotNull String id) {

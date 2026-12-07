@@ -32,7 +32,7 @@ public abstract class PrimedTntEntityMixin extends Entity implements DynamicLigh
 	@Unique
 	private int startFuseTimer = 80;
 	@Unique
-	private int sodiumdynamiclights$luminance;
+	private int sodium_dynamic_lights$luminance;
 
 	public PrimedTntEntityMixin(EntityType<?> type, Level level) {
 		super(type, level);
@@ -65,20 +65,20 @@ public abstract class PrimedTntEntityMixin extends Entity implements DynamicLigh
 	@Override
 	public void sdl$dynamicLightTick() {
 		if (this.isOnFire()) {
-			this.sodiumdynamiclights$luminance = 15;
+			this.sodium_dynamic_lights$luminance = 15;
 		} else {
 			ExplosiveLightingMode lightingMode = SodiumDynamicLights.get().config.getTntLightingMode().get();
 			if (lightingMode == ExplosiveLightingMode.FANCY) {
 				var fuse = this.getFuse() / this.startFuseTimer;
-				this.sodiumdynamiclights$luminance = (int) (-(fuse * fuse) * 10.0) + 10;
+				this.sodium_dynamic_lights$luminance = (int) (-(fuse * fuse) * 10.0) + 10;
 			} else {
-				this.sodiumdynamiclights$luminance = 10;
+				this.sodium_dynamic_lights$luminance = 10;
 			}
 		}
 	}
 
 	@Override
 	public int sdl$getLuminance() {
-		return this.sodiumdynamiclights$luminance;
+		return this.sodium_dynamic_lights$luminance;
 	}
 }

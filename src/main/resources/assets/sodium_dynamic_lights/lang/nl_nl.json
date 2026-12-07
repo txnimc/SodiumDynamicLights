@@ -1,0 +1,19 @@
+{
+  "sodium_dynamic_lights.menu.light_sources": "Dynamische Licht Bronnen",
+  "sodium_dynamic_lights.menu.title": "SodiumDynamicLights Instellingen",
+  "sodium_dynamic_lights.menu.canvas.1": "Dynamische entiteit lichten is niet aanbevolen in gebruik met Canvas!",
+  "sodium_dynamic_lights.menu.canvas.2": "Dynamische lichtbronnen met Canvas presteert momenteel heel zwaar!",
+  "sodium_dynamic_lights.menu.tabs.general": "Algemeen",
+  "sodium_dynamic_lights.option.light_sources.block_entities": "Blok Entiteiten",
+  "sodium_dynamic_lights.option.light_sources.entities": "Entiteiten",
+  "sodium_dynamic_lights.option.light_sources.water_sensitive_check": "Water Sensitiviteit Check",
+  "sodium_dynamic_lights.option.mode": "Dynamische Lichtbronnen",
+  "sodium_dynamic_lights.tooltip.block_entities": "Schakelt dynamische block entiteiten in.",
+  "sodium_dynamic_lights.tooltip.creeper_lighting": "Stelt de creeper lichtmodus in.\n- %s zet dynamische creeper lichtbronnen uit.\n- %s zet een constante lichtsterkte.\n- %s zet een dynamische lichtsterkte.",
+  "sodium_dynamic_lights.tooltip.entities": "Laat entiteiten dynamische lichtbronnen maken. Lot op: Spelers zijn altijd actief.",
+  "sodium_dynamic_lights.tooltip.mode.1": "Zet dynamische lichtbronnen aan. Wanneer aan maken spelers licht als ze een fakkel dragen bijvoorbeeld.",
+  "sodium_dynamic_lights.tooltip.mode.2": "%s en %s zullen langzamer reageren, maar licht updates zullen verminderd worden.",
+  "sodium_dynamic_lights.tooltip.mode.3": "%s is soepel dynamisch licht",
+  "sodium_dynamic_lights.tooltip.tnt_lighting": "Stelt de TNT lichtmodus in.\n- %s zet dynamische TNT lichtbronnen uit.\n- %s zet een constante lichtsterkte.\n- %s zet een dynamische lichtsterkte.",
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Maakt licht water-sensitief. Dit betekent dat sommige objecten onder water geen licht geven."
+}

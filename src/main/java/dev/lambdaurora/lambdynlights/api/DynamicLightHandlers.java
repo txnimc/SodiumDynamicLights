@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos; 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.jetbrains.annotations.Nullable;
@@ -34,28 +35,28 @@ public final class DynamicLightHandlers {
 	 * Registers the default handlers.
 	 */
 	public static void registerDefaultHandlers() {
-		registerDynamicLightHandler(EntityType.BLAZE, DynamicLightHandler.makeHandler(blaze -> 10, blaze -> true));
-		registerDynamicLightHandler(EntityType.CREEPER, DynamicLightHandler.makeCreeperEntityHandler(null));
-		registerDynamicLightHandler(EntityType.ENDERMAN, entity -> {
+		registerDynamicLightHandler(EntityTypes.BLAZE, DynamicLightHandler.makeHandler(blaze -> 10, blaze -> true));
+		registerDynamicLightHandler(EntityTypes.CREEPER, DynamicLightHandler.makeCreeperEntityHandler(null));
+		registerDynamicLightHandler(EntityTypes.ENDERMAN, entity -> {
 			int luminance = 0;
 			if (entity.getCarriedBlock() != null)
 				luminance = entity.getCarriedBlock().getLightEmission();
 			return luminance;
 		});
-		registerDynamicLightHandler(EntityType.ITEM,
+		registerDynamicLightHandler(EntityTypes.ITEM,
 				entity -> SodiumDynamicLights.getLuminanceFromItemStack(entity.getItem(), entity.isUnderWater()));
-		registerDynamicLightHandler(EntityType.ITEM_FRAME, entity -> {
+		registerDynamicLightHandler(EntityTypes.ITEM_FRAME, entity -> {
 			var world = entity.level();
 			return SodiumDynamicLights.getLuminanceFromItemStack(entity.getItem(), !world.getFluidState(entity.blockPosition()).isEmpty());
 		});
-		registerDynamicLightHandler(EntityType.GLOW_ITEM_FRAME, entity -> {
+		registerDynamicLightHandler(EntityTypes.GLOW_ITEM_FRAME, entity -> {
 			var world = entity.level();
 			return Math.max(14, SodiumDynamicLights.getLuminanceFromItemStack(entity.getItem(),
 					!world.getFluidState(entity.blockPosition()).isEmpty()));
 		});
-		registerDynamicLightHandler(EntityType.MAGMA_CUBE, entity -> (entity.squish > 0.6) ? 11 : 8);
-		registerDynamicLightHandler(EntityType.SPECTRAL_ARROW, entity -> 8);
-		registerDynamicLightHandler(EntityType.GLOW_SQUID,
+		registerDynamicLightHandler(EntityTypes.MAGMA_CUBE, entity -> (entity.squish > 0.6) ? 11 : 8);
+		registerDynamicLightHandler(EntityTypes.SPECTRAL_ARROW, entity -> 8);
+		registerDynamicLightHandler(EntityTypes.GLOW_SQUID,
 				entity -> (int) Mth.clampedLerp(0.f, 12.f, 1.f - entity.getDarkTicksRemaining() / 10.f)
 		);
 	}
@@ -85,12 +86,12 @@ public final class DynamicLightHandlers {
 	}
 
 	private static <T> void register(DynamicLightHandlerHolder<T> holder, DynamicLightHandler<T> handler) {
-		var registeredHandler = holder.sodiumdynamiclights$getDynamicLightHandler();
+		var registeredHandler = holder.sodium_dynamic_lights$getDynamicLightHandler();
 		if (registeredHandler != null) {
 			DynamicLightHandler<T> newHandler = entity -> Math.max(registeredHandler.getLuminance(entity), handler.getLuminance(entity));
-			holder.sodiumdynamiclights$setDynamicLightHandler(newHandler);
+			holder.sodium_dynamic_lights$setDynamicLightHandler(newHandler);
 		} else {
-			holder.sodiumdynamiclights$setDynamicLightHandler(handler);
+			holder.sodium_dynamic_lights$setDynamicLightHandler(handler);
 		}
 	}
 
@@ -102,7 +103,7 @@ public final class DynamicLightHandlers {
 	 * @return the registered dynamic light handler
 	 */
 	public static <T extends Entity> @Nullable DynamicLightHandler<T> getDynamicLightHandler(EntityType<T> type) {
-		return DynamicLightHandlerHolder.cast(type).sodiumdynamiclights$getDynamicLightHandler();
+		return DynamicLightHandlerHolder.cast(type).sodium_dynamic_lights$getDynamicLightHandler();
 	}
 
 	/**
@@ -113,7 +114,7 @@ public final class DynamicLightHandlers {
 	 * @return the registered dynamic light handler
 	 */
 	public static <T extends BlockEntity> @Nullable DynamicLightHandler<T> getDynamicLightHandler(BlockEntityType<T> type) {
-		return DynamicLightHandlerHolder.cast(type).sodiumdynamiclights$getDynamicLightHandler();
+		return DynamicLightHandlerHolder.cast(type).sodium_dynamic_lights$getDynamicLightHandler();
 	}
 
 	/**
@@ -127,7 +128,7 @@ public final class DynamicLightHandlers {
 		if (entity == Minecraft.getInstance().player && !SodiumDynamicLights.get().config.getSelfLightSource().get())
 			return false;
 
-		var setting = DynamicLightHandlerHolder.cast(entity.getType()).sodiumdynamiclights$getSetting();
+		var setting = DynamicLightHandlerHolder.cast(entity.getType()).sodium_dynamic_lights$getSetting();
 		return !setting;
 	}
 
@@ -139,7 +140,7 @@ public final class DynamicLightHandlers {
 	 * @return {@code true} if the block entity can light up, otherwise {@code false}
 	 */
 	public static <T extends BlockEntity> boolean canLightUp(T entity) {
-		var setting = DynamicLightHandlerHolder.cast(entity.getType()).sodiumdynamiclights$getSetting();
+		var setting = DynamicLightHandlerHolder.cast(entity.getType()).sodium_dynamic_lights$getSetting();
 		return !setting;
 	}
 

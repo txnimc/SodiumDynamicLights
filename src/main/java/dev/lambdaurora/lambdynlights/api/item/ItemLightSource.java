@@ -12,7 +12,7 @@ package dev.lambdaurora.lambdynlights.api.item;
 import com.google.gson.JsonObject;
 import toni.sodiumdynamiclights.SodiumDynamicLights;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,14 +21,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
-#if mc>=214
-import net.minecraft.core.HolderSet;
-#endif
-
-#if AFTER_21_1
+import net.minecraft.world.level.block.state.properties.Property;
+//? if >=1.21 {
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.BlockItemStateProperties;
-#endif
+//?}
 
 import java.util.Optional;
 
@@ -40,21 +37,21 @@ import java.util.Optional;
  * @since 1.3.0
  */
 public abstract class ItemLightSource {
-	private final ResourceLocation id;
+	private final Identifier id;
 	private final Item item;
 	private final boolean waterSensitive;
 
-	public ItemLightSource(ResourceLocation id, Item item, boolean waterSensitive) {
+	public ItemLightSource(Identifier id, Item item, boolean waterSensitive) {
 		this.id = id;
 		this.item = item;
 		this.waterSensitive = waterSensitive;
 	}
 
-	public ItemLightSource(ResourceLocation id, Item item) {
+	public ItemLightSource(Identifier id, Item item) {
 		this(id, item, false);
 	}
 
-	public ResourceLocation id() {
+	public Identifier id() {
 		return this.id;
 	}
 
@@ -97,23 +94,15 @@ public abstract class ItemLightSource {
 				'}';
 	}
 
-	public static @NotNull Optional<ItemLightSource> fromJson(@NotNull ResourceLocation id, @NotNull JsonObject json) {
+	public static @NotNull Optional<ItemLightSource> fromJson(@NotNull Identifier id, @NotNull JsonObject json) {
 		if (!json.has("item") || !json.has("luminance")) {
 			SodiumDynamicLights.get().warn("Failed to parse item light source \"" + id + "\", invalid format: missing required fields.");
 			return Optional.empty();
 		}
 
-		var affectId = ResourceLocation.tryParse(json.get("item").getAsString());
+		var affectId = Identifier.tryParse(json.get("item").getAsString());
 
-		#if mc >= 214
-		var ref = BuiltInRegistries.ITEM.get(affectId);
-		if (ref.isEmpty())
-			return Optional.empty();
-
-		var item = ref.get().value();
-		#else
-		var item = BuiltInRegistries.ITEM.get(affectId);
- 		#endif
+		var item = affectId == null ? Items.AIR : BuiltInRegistries.ITEM.getOptional(affectId).orElse(Items.AIR);
 
 		if (item == Items.AIR)
 			return Optional.empty();
@@ -132,9 +121,9 @@ public abstract class ItemLightSource {
 					return Optional.of(new BlockItemLightSource(id, item, blockItem.getBlock().defaultBlockState(), waterSensitive));
 				}
 			} else {
-				var blockId = ResourceLocation.tryParse(luminanceStr);
+				var blockId = Identifier.tryParse(luminanceStr);
 				if (blockId != null) {
-					var block = BuiltInRegistries.BLOCK.get(blockId) #if mc >= 214 .get().value() #endif;
+					var block = BuiltInRegistries.BLOCK.getOptional(blockId).orElse(Blocks.AIR);
 					if (block != Blocks.AIR)
 						return Optional.of(new BlockItemLightSource(id, item, block.defaultBlockState(), waterSensitive));
 				}
@@ -149,12 +138,12 @@ public abstract class ItemLightSource {
 	public static class StaticItemLightSource extends ItemLightSource {
 		private final int luminance;
 
-		public StaticItemLightSource(ResourceLocation id, Item item, int luminance, boolean waterSensitive) {
+		public StaticItemLightSource(Identifier id, Item item, int luminance, boolean waterSensitive) {
 			super(id, item, waterSensitive);
 			this.luminance = luminance;
 		}
 
-		public StaticItemLightSource(ResourceLocation id, Item item, int luminance) {
+		public StaticItemLightSource(Identifier id, Item item, int luminance) {
 			super(id, item);
 			this.luminance = luminance;
 		}
@@ -168,7 +157,7 @@ public abstract class ItemLightSource {
 	public static class BlockItemLightSource extends ItemLightSource {
 		private final BlockState mimic;
 
-		public BlockItemLightSource(ResourceLocation id, Item item, BlockState block, boolean waterSensitive) {
+		public BlockItemLightSource(Identifier id, Item item, BlockState block, boolean waterSensitive) {
 			super(id, item, waterSensitive);
 			this.mimic = block;
 		}
@@ -178,16 +167,19 @@ public abstract class ItemLightSource {
 			return getLuminance(stack, this.mimic);
 		}
 
+		private static <T extends Comparable<T>> BlockState updateState(BlockState state, Property<T> property, String value) {
+			return property.getValue(value).map(v -> state.setValue(property, v)).orElse(state);
+		}
+
 		static int getLuminance(ItemStack stack, BlockState state) {
-			#if AFTER_21_1
+			//? if >=1.21 {
 			var nbt = stack.getComponents().getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
 
 			if (!nbt.isEmpty()) {
 				state = nbt.apply(state);
 			}
-
-			#else
-			var nbt = stack.getTag();
+			//?} else {
+			/*var nbt = stack.getTag();
 
 			if (nbt != null) {
 				var blockStateTag = nbt.getCompound("BlockStateTag");
@@ -196,12 +188,11 @@ public abstract class ItemLightSource {
 				for (var key : blockStateTag.getAllKeys()) {
 					var property = stateManager.getProperty(key);
 					if (property != null) {
-						var value = blockStateTag.get(key).toString();
-						state = BlockItem.updateState(state, property, value);
+						state = updateState(state, property, blockStateTag.getString(key));
 					}
 				}
 			}
-			#endif
+			*///?}
 
 			return state.getLightEmission();
 		}

@@ -97,7 +97,7 @@ public interface DynamicLightSource {
 	 */
 	boolean sdl$shouldUpdateDynamicLight();
 
-	boolean sodiumdynamiclights$updateDynamicLight(@NotNull LevelRenderer renderer);
+	boolean sodium_dynamic_lights$updateDynamicLight(@NotNull LevelRenderer renderer);
 
-	void sodiumdynamiclights$scheduleTrackedChunksRebuild(@NotNull LevelRenderer renderer);
+	void sodium_dynamic_lights$scheduleTrackedChunksRebuild(@NotNull LevelRenderer renderer);
 }

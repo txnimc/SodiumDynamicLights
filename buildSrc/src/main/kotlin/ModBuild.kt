@@ -1,0 +1,424 @@
+import me.modmuss50.mpp.ModPublishExtension
+import me.modmuss50.mpp.PublishModTask
+import me.modmuss50.mpp.ReleaseType
+import org.gradle.api.DefaultTask
+import org.gradle.api.Project
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.plugins.BasePluginExtension
+import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.SourceSetContainer
+import org.gradle.api.tasks.Sync
+import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.tasks.Jar
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.language.jvm.tasks.ProcessResources
+
+/**
+ * One build target (a Stonecutter version project, `<mc>-<loader>`): what every buildscript needs to know about it.
+ * Create it first thing in a build.<toolchain>.gradle.kts with `val t = ModTarget(project, stonecutter.current.version, "<loader>")`.
+ */
+class ModTarget(val project: Project, val mc: String, val loader: String) {
+    val modId: String = prop("mod.id")
+    val java: Int = McVersions.javaFor(mc)
+    val playtest = PlaytestRun(project, modId, mc, loader)
+
+    fun prop(name: String): String = project.property(name) as String
+    fun optional(name: String): String? = (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+    /** A comma separated property as a list (empty when it is not set). */
+    fun list(name: String): List<String> = optional(name)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+
+    init {
+        // for mod.gradle.kts (the per-mod hook): `val t = extra["target"] as ModTarget`
+        project.extensions.extraProperties["target"] = this
+    }
+
+    /** True where other mods' published jars don't have the names the dev environment uses (Fabric 1.x, Forge). */
+    val remapsMods: Boolean = loader == "forge" || (loader == "fabric" && mc.startsWith("1."))
+
+    /**
+     * The configuration for another mod on this target: `modConfiguration("compileOnly")` is `modCompileOnly` where
+     * mods are remapped (Fabric 1.x, Forge 1.20.1) and `compileOnly` elsewhere. Also "implementation", "runtimeOnly", "api".
+     */
+    fun modConfiguration(kind: String): String = if (remapsMods) "mod" + kind.replaceFirstChar { it.uppercase() } else kind
+
+    /** The jar-in-jar configuration: Loom's `include` on Fabric, ModDevGradle's `jarJar` on NeoForge and Forge. */
+    val includeConfiguration: String = if (loader == "fabric") "include" else "jarJar"
+
+    /**
+     * Other mods this target compiles against (`deps.compile_mods` in versions/<target>/gradle.properties, same format
+     * as `deps.dev_mods`). Compile-only: the shipped mod must not need them unless its metadata says so.
+     */
+    val compileMods: List<String> = list("deps.compile_mods")
+
+    /**
+     * Other mods for this target's dev runs (`deps.dev_mods` in versions/<target>/gradle.properties: maven coordinates,
+     * comma separated, e.g. `maven.modrinth:sodium:mc26.3-0.9.3-fabric`). Empty with `-Pdev.mods=false`.
+     */
+    val devMods: List<String> = list("deps.dev_mods")
+    /** The same for mods that only exist on the client (Sodium): in runClient, never in runServer. */
+    val clientDevMods: List<String> = list("deps.dev_mods_client")
+    val devModsOn: Boolean = project.providers.gradleProperty("dev.mods").orNull != "false"
+
+    /**
+     * Puts the [devMods] jars (and for runClient the [clientDevMods]), as published, in run/mods before runClient /
+     * runServer, like in a real install; with `-Pdev.mods=false` (or once they leave the lists) they are removed again. Jars you drop into run/mods
+     * yourself are left alone. Not on the dev classpath, because that breaks real mods: NeoForge takes a jar-in-jar
+     * loader shell (Sodium's) for the mod and drops the real one nested in it, and Loom's remapping (Fabric 1.x)
+     * strips the Fabric API modules nested in a jar. In run/mods the loader handles both, as it does for players.
+     * Forge 1.20.1 is the exception: its dev runs use official names and a published jar has SRG names, so there the
+     * mods go on `modRuntimeOnly`, which ModDevGradle Legacy remaps.
+     * To also compile against one, list it in `deps.compile_mods`.
+     */
+    private fun configureDevMods() {
+        val p = project
+        val modsDir = p.file("run/mods")
+        // the jars these tasks put there, so that taking a mod off the lists (or running the other side) removes it again
+        val placed = modsDir.resolve(".dev-mods")
+        if (loader == "forge") {
+            // one runtime classpath for both runs there: a client-only mod has to cope with the server itself
+            if (devModsOn) (devMods + clientDevMods).forEach { p.dependencies.add("modRuntimeOnly", it) }
+            return
+        }
+        if (devMods.isEmpty() && clientDevMods.isEmpty() && !placed.isFile) return
+        fun place(taskName: String, runTask: String, coords: List<String>) {
+            val on = devModsOn && coords.isNotEmpty()
+            val jars = p.configurations.detachedConfiguration(*coords.map { p.dependencies.create(it) }.toTypedArray())
+                .apply { isTransitive = false }
+            val task = p.tasks.register(taskName) {
+                if (on) inputs.files(jars)
+                inputs.property("on", on)
+                outputs.upToDateWhen { false }
+                doLast {
+                    val want = if (on) jars.files else emptySet()
+                    if (placed.isFile) placed.readLines().filter { it.isNotBlank() && want.none { f -> f.name == it } }
+                        .forEach { modsDir.resolve(it).delete() }
+                    modsDir.mkdirs()
+                    want.forEach { it.copyTo(modsDir.resolve(it.name), overwrite = true) }
+                    if (want.isEmpty()) placed.delete() else placed.writeText(want.joinToString("\n") { it.name })
+                }
+            }
+            p.tasks.matching { it.name == runTask }.configureEach { dependsOn(task) }
+        }
+        place("devMods", "runClient", devMods + clientDevMods)
+        place("devModsServer", "runServer", devMods)
+    }
+
+    /**
+     * Adds the [compileMods] to the compile classpath. A NeoForge jar can be only a loader shell around the real mod
+     * jar nested in META-INF/jarjar (Sodium's is): javac finds no classes in the shell, so nested jars are unpacked
+     * and added too.
+     */
+    private fun configureCompileMods() {
+        if (compileMods.isEmpty()) return
+        val p = project
+        val configuration = modConfiguration("compileOnly")
+        compileMods.forEach { p.dependencies.add(configuration, it) }
+        if (loader != "neoforge") return
+        val outer = p.configurations.detachedConfiguration(*compileMods.map { p.dependencies.create(it) }.toTypedArray())
+            .apply { isTransitive = false }
+        val nested = p.layout.buildDirectory.dir("compile-mods")
+        val unpack = p.tasks.register("unpackCompileMods", Sync::class.java) {
+            from(p.provider { outer.files.map { p.zipTree(it) } }) {
+                include("META-INF/jarjar/*.jar")
+                eachFile { path = name }
+            }
+            includeEmptyDirs = false
+            into(nested)
+        }
+        p.dependencies.add("compileOnly", p.fileTree(nested).builtBy(unpack))
+    }
+
+    /**
+     * Applies mod.gradle.kts from the project root, if there is one: the place for everything only this mod's build
+     * needs (extra repositories, jar-in-jar libraries, a dependency only some targets have, custom tasks). The
+     * buildscripts call this last, so the hook sees the configured project. The other build files are the template's
+     * (dev/template.json) and are overwritten by a template sync.
+     */
+    fun applyModHook() {
+        val hook = project.rootProject.file("mod.gradle.kts")
+        if (hook.isFile) project.apply(mapOf("from" to hook))
+    }
+
+    /** Same predicate syntax as the `//? if` comments: `atLeast("1.21.5")`, `matches(">=1.21 <26.1")`. */
+    fun matches(predicate: String): Boolean = McVersions.matches(mc, predicate)
+
+    /** Placeholders for fabric.mod.json, META-INF/mods.toml, META-INF/neoforge.mods.toml and pack.mcmeta. */
+    fun metadata(): Map<String, String> {
+        val pack = optional("deps.pack_format") ?: error("versions/${project.name}/gradle.properties needs deps.pack_format")
+        return mapOf(
+            "id" to modId,
+            "name" to prop("mod.name"),
+            "version" to project.version.toString(),
+            "description" to prop("mod.description"),
+            "author" to prop("mod.author"),
+            "homepage" to prop("mod.homepage"),
+            "license" to prop("mod.license"),
+            "mc" to mc,
+            "mc_next" to McVersions.nextMinor(mc),
+            "mc_range" to (optional("deps.mc_range") ?: "~$mc"),
+            "fabric_loader" to (optional("deps.fabric_loader") ?: "0"),
+            "java" to java.toString(),
+            "loader" to loader,
+            // 1.21.9 replaced pack_format with a supported range
+            "pack" to if (matches(">=1.21.9")) "\"min_format\": $pack, \"max_format\": $pack" else "\"pack_format\": $pack",
+            // NeoForge for 26.3 deprecates logoFile (a load warning, which shows a warning screen) for bannerFile /
+            // iconFile (square icons, like ours); older NeoForge only knows logoFile
+            "icon_key" to if (matches(">=26.3")) "iconFile" else "logoFile",
+        )
+    }
+
+    /** Everything that is the same for every toolchain. Call it after the loader plugin is applied. */
+    fun configureCommon() {
+        val p = project
+        p.version = "${prop("mod.version")}+$mc-$loader"
+        p.group = prop("mod.group")
+        p.extensions.getByType(BasePluginExtension::class.java).archivesName.set(modId)
+        p.extensions.getByType(JavaPluginExtension::class.java).apply {
+            toolchain.languageVersion.set(JavaLanguageVersion.of(java))
+            withSourcesJar()
+        }
+        p.tasks.withType(JavaCompile::class.java).configureEach {
+            options.release.set(java)
+            options.encoding = "UTF-8"
+        }
+
+        val otherMetadata = when (loader) {
+            "fabric" -> listOf("META-INF/mods.toml", "META-INF/neoforge.mods.toml")
+            "neoforge" -> listOf("fabric.mod.json", "META-INF/mods.toml")
+            else -> listOf("fabric.mod.json", "META-INF/neoforge.mods.toml")
+        }
+        p.tasks.named("processResources", ProcessResources::class.java).configure {
+            exclude(otherMetadata)
+            val props = metadata()
+            inputs.properties(props)
+            filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml", "META-INF/neoforge.mods.toml", "pack.mcmeta")) { expand(props) }
+        }
+        p.tasks.named("jar", Jar::class.java).configure { from(p.rootProject.file("LICENSE")) }
+
+        // Modrinth and Curse maven, each only for its own group (deps.dev_mods, deps.compile_mods)
+        p.repositories.exclusiveContent {
+            forRepository { p.repositories.maven { name = "Modrinth"; setUrl("https://api.modrinth.com/maven") } }
+            filter { includeGroup("maven.modrinth") }
+        }
+        p.repositories.exclusiveContent {
+            forRepository { p.repositories.maven { name = "CurseMaven"; setUrl("https://cursemaven.com") } }
+            filter { includeGroup("curse.maven") }
+        }
+
+        // dev/stubs: compile-time stand-ins for optional mods (stonecutter.gradle.kts compatStubs)
+        val stubs = p.rootProject.layout.buildDirectory.dir("compat-stubs")
+        p.dependencies.add("compileOnly", p.files(stubs).builtBy(p.rootProject.tasks.named("compatStubs")))
+
+        // JUnit tests for code that doesn't need a running game (src/test/java)
+        val junit = prop("deps.junit")
+        p.dependencies.add("testImplementation", p.dependencies.platform("org.junit:junit-bom:$junit"))
+        p.dependencies.add("testImplementation", "org.junit.jupiter:junit-jupiter")
+        p.dependencies.add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher")
+        p.tasks.withType(Test::class.java).configureEach { useJUnitPlatform() }
+
+        configureRenames()
+        configureCompileMods()
+        configureDevMods()
+        configurePublishing()
+    }
+
+    /**
+     * Uploads this target's release jar to Modrinth and CurseForge with `publishMods` (root `publishMods`: every
+     * target). Set up by properties, nothing happens without a project id:
+     *
+     * gradle.properties:  publish.modrinth=<project id>, publish.curseforge=<project id> (either or both)
+     *                     publish.type=stable|beta|alpha (default: from mod.version, `-beta` / `-alpha` in it)
+     *                     publish.sides=client (CurseForge: where the mod has to be installed; default client,server)
+     *                     publish.requires / publish.optional / publish.incompatible / publish.embeds=<slug>,<slug>
+     * versions/<target>/gradle.properties can override any of those for one target, and set
+     *                     publish.mc_versions=1.20,1.20.1 (default: the target's version)
+     *                     publish.loaders=forge,neoforge   (default: the target's loader)
+     *                     publish.skip=true                (this target is not uploaded)
+     * A slug must exist on the platform it is sent to; `publish.requires.modrinth` / `.curseforge` (and the same for
+     * the other three) name a mod for one platform only. The tokens come from the environment (MODRINTH_TOKEN,
+     * CURSEFORGE_TOKEN): without both of the ones needed, or with -Ppublish.dry=true, it is a dry run that uploads
+     * nothing and writes what it would send to build/publishMods. The changelog is the top section of CHANGELOG.md.
+     */
+    private fun configurePublishing() {
+        val p = project
+        val modrinthId = optional("publish.modrinth")
+        val curseforgeId = optional("publish.curseforge")
+        if ((modrinthId == null && curseforgeId == null) || optional("publish.skip") == "true") return
+        p.pluginManager.apply("me.modmuss50.mod-publish-plugin")
+        val modVersion = prop("mod.version")
+        val loaders = list("publish.loaders").ifEmpty { listOf(loader) }
+        val mcVersions = list("publish.mc_versions").ifEmpty { listOf(mc) }
+        val sides = list("publish.sides").ifEmpty { listOf("client", "server") }
+        val env = p.providers
+        val modrinthToken = env.environmentVariable("MODRINTH_TOKEN")
+        val curseforgeToken = env.environmentVariable("CURSEFORGE_TOKEN")
+        val dry = env.gradleProperty("publish.dry").orNull == "true" ||
+            (modrinthId != null && !modrinthToken.isPresent) || (curseforgeId != null && !curseforgeToken.isPresent)
+        fun slugs(relation: String, platform: String) = (list("publish.$relation") + list("publish.$relation.$platform")).toTypedArray()
+
+        p.extensions.getByType(ModPublishExtension::class.java).apply {
+            file.set(p.layout.buildDirectory.file("libs/$modId-${p.version}.jar"))
+            displayName.set("${prop("mod.name")} $modVersion (${loaders.joinToString("/") { LOADER_NAMES[it] ?: it }} ${mcVersions.last()})")
+            version.set(p.version.toString())
+            changelog.set(p.provider { latestChangelog(p.rootProject.file("CHANGELOG.md")) })
+            type.set(when (optional("publish.type") ?: modVersion.lowercase().let { if ("alpha" in it) "alpha" else if ("beta" in it) "beta" else "stable" }) {
+                "alpha" -> ReleaseType.ALPHA
+                "beta" -> ReleaseType.BETA
+                else -> ReleaseType.STABLE
+            })
+            modLoaders.addAll(loaders)
+            dryRun.set(dry)
+            if (modrinthId != null) modrinth {
+                projectId.set(modrinthId)
+                accessToken.set(modrinthToken)
+                minecraftVersions.addAll(mcVersions)
+                requires(*slugs("requires", "modrinth"))
+                optional(*slugs("optional", "modrinth"))
+                incompatible(*slugs("incompatible", "modrinth"))
+                embeds(*slugs("embeds", "modrinth"))
+            }
+            if (curseforgeId != null) curseforge {
+                projectId.set(curseforgeId)
+                accessToken.set(curseforgeToken)
+                minecraftVersions.addAll(mcVersions)
+                clientRequired.set("client" in sides)
+                serverRequired.set("server" in sides)
+                requires(*slugs("requires", "curseforge"))
+                optional(*slugs("optional", "curseforge"))
+                incompatible(*slugs("incompatible", "curseforge"))
+                embeds(*slugs("embeds", "curseforge"))
+            }
+        }
+        p.tasks.withType(PublishModTask::class.java).configureEach { dependsOn(p.tasks.named("build")) }
+    }
+
+    /** Runs dev/renames.json over this target's sources before compiling, if any rule applies to [mc]. */
+    private fun configureRenames() {
+        val p = project
+        val rulesFile = p.rootProject.file("dev/renames.json")
+        if (!rulesFile.isFile || Renames.parse(rulesFile.readText()).none { it.appliesTo(mc) }) return
+        val main = p.extensions.getByType(SourceSetContainer::class.java).getByName("main")
+        val renames = p.tasks.register("applyRenames", ApplyRenames::class.java) {
+            // lazily: Stonecutter adds its generated source directory after the buildscript is evaluated
+            sourceDirs.from(p.provider { main.java.srcDirs })
+            dependsOn(p.tasks.matching { it.name == "stonecutterGenerate" })
+            rules.set(rulesFile)
+            mcVersion.set(mc)
+            outputDir.set(p.layout.buildDirectory.dir("generated/renamed/main/java"))
+        }
+        p.tasks.named("compileJava", JavaCompile::class.java).configure {
+            dependsOn(renames)
+            setSource(renames.flatMap { it.outputDir })
+        }
+    }
+}
+
+private val LOADER_NAMES = mapOf("fabric" to "Fabric", "neoforge" to "NeoForge", "forge" to "Forge")
+
+/** The newest entry of a CHANGELOG.md: the lines under its first `## ` heading, up to the next one. */
+fun latestChangelog(file: java.io.File): String {
+    if (!file.isFile) return ""
+    val lines = file.readLines()
+    val start = lines.indexOfFirst { it.startsWith("## ") }
+    if (start < 0) return lines.joinToString("\n").trim()
+    val rest = lines.drop(start + 1)
+    val end = rest.indexOfFirst { it.startsWith("## ") }
+    return (if (end < 0) rest else rest.take(end)).joinToString("\n").trim()
+}
+
+/**
+ * The Gradle properties dev/playtest/playtest.py passes to runClient / runServer, turned into game arguments and
+ * system properties. Nothing is added unless a playtest property is set, so a plain `runClient` is unchanged.
+ *
+ * -Pplaytest.world=<name>    client: --quickPlaySingleplayer <name>; server: --universe saves --world <name>
+ * -Pplaytest.out=<dir>       turns the in-game director on (results.json and screenshots go there)
+ * -Pplaytest.script=<file>   the playtest script the director runs (dev/playtest/client/<name>.txt)
+ * -Pplaytest.pidfile=<file>  the game writes its process id there, so the runner can stop a hung game
+ * -Pplaytest.audit=1         force-load every mixin target once in game, to surface mixins that cannot apply
+ * -Pplaytest.show=1          client: keep the game window on screen (the director hides it otherwise)
+ * -Pplaytest.username=<name> the offline player name (default PlaytestBot)
+ */
+class PlaytestRun(private val project: Project, private val modId: String, private val mc: String, private val loader: String) {
+    private fun prop(name: String): String? =
+        project.providers.gradleProperty("playtest.$name").orNull?.takeIf { it.isNotBlank() }
+
+    val world: String? = prop("world")
+    val active: Boolean = prop("out") != null
+
+    val systemProperties: Map<String, String> = buildMap {
+        prop("out")?.let {
+            put("$modId.playtest", it)
+            put("$modId.playtest.mc", mc)
+            put("$modId.playtest.loader", loader)
+        }
+        prop("script")?.let { put("$modId.playtest.script", it) }
+        prop("pidfile")?.let { put("$modId.playtest.pidfile", it) }
+        prop("audit")?.let { put("$modId.playtest.audit", it) }
+        prop("show")?.let { put("$modId.playtest.show", it) }
+    }
+
+    val clientArgs: List<String> = buildList {
+        add("--username"); add(prop("username") ?: "PlaytestBot")
+        if (world != null) { add("--quickPlaySingleplayer"); add(world) }
+        if (active) { add("--width"); add("1280"); add("--height"); add("720") }
+    }
+
+    val serverArgs: List<String> = buildList {
+        add("--nogui")
+        if (world != null) { add("--universe"); add("saves"); add("--world"); add(world) }
+    }
+}
+
+/** Copies the source directories to [outputDir], applying the dev/renames.json rules for [mcVersion] to .java files. */
+abstract class ApplyRenames : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDirs: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val rules: RegularFileProperty
+
+    @get:Input
+    abstract val mcVersion: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val mc = mcVersion.get()
+        val active = Renames.parse(rules.get().asFile.readText()).filter { it.appliesTo(mc) }
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        var changed = 0
+        for (root in sourceDirs.files) {
+            if (!root.isDirectory) continue
+            root.walkTopDown().filter { it.isFile }.forEach { f ->
+                val dest = out.resolve(f.relativeTo(root).path)
+                dest.parentFile.mkdirs()
+                if (f.extension == "java") {
+                    val text = f.readText()
+                    val renamed = Renames.apply(active, f.name, text)
+                    if (renamed != text) changed++
+                    dest.writeText(renamed)
+                } else {
+                    f.copyTo(dest, overwrite = true)
+                }
+            }
+        }
+        logger.lifecycle("dev/renames.json: ${active.size} rules for $mc changed $changed files")
+    }
+}

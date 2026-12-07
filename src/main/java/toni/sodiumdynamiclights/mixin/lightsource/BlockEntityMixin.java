@@ -50,7 +50,7 @@ public abstract class BlockEntityMixin implements DynamicLightSource {
 	@Unique
 	private long lastUpdate = 0;
 	@Unique
-	private final LongOpenHashSet sodiumdynamiclights$trackedLitChunkPos = new LongOpenHashSet();
+	private final LongOpenHashSet sodium_dynamic_lights$trackedLitChunkPos = new LongOpenHashSet();
 
 	@Override
 	public double sdl$getDynamicLightX() {
@@ -119,7 +119,7 @@ public abstract class BlockEntityMixin implements DynamicLightSource {
 	}
 
 	@Override
-	public boolean sodiumdynamiclights$updateDynamicLight(@NotNull LevelRenderer renderer) {
+	public boolean sodium_dynamic_lights$updateDynamicLight(@NotNull LevelRenderer renderer) {
 		if (!this.sdl$shouldUpdateDynamicLight())
 			return false;
 
@@ -128,12 +128,12 @@ public abstract class BlockEntityMixin implements DynamicLightSource {
 		if (luminance != this.lastLuminance) {
 			this.lastLuminance = luminance;
 
-			if (this.sodiumdynamiclights$trackedLitChunkPos.isEmpty()) {
+			if (this.sodium_dynamic_lights$trackedLitChunkPos.isEmpty()) {
 				var chunkPos = new BlockPos.MutableBlockPos(Math.floorDiv(this.worldPosition.getX(), 16),
 						Mth.floorDiv(this.worldPosition.getY(), 16),
 						Mth.floorDiv(this.worldPosition.getZ(), 16));
 
-				SodiumDynamicLights.updateTrackedChunks(chunkPos, null, this.sodiumdynamiclights$trackedLitChunkPos);
+				SodiumDynamicLights.updateTrackedChunks(chunkPos, null, this.sodium_dynamic_lights$trackedLitChunkPos);
 
 				var directionX = (this.worldPosition.getX() & 15) >= 8 ? Direction.EAST : Direction.WEST;
 				var directionY = (this.worldPosition.getY() & 15) >= 8 ? Direction.UP : Direction.DOWN;
@@ -150,21 +150,21 @@ public abstract class BlockEntityMixin implements DynamicLightSource {
 						chunkPos.move(directionZ.getOpposite()); // origin
 						chunkPos.move(directionY); // Y
 					}
-					SodiumDynamicLights.updateTrackedChunks(chunkPos, null, this.sodiumdynamiclights$trackedLitChunkPos);
+					SodiumDynamicLights.updateTrackedChunks(chunkPos, null, this.sodium_dynamic_lights$trackedLitChunkPos);
 				}
 			}
 
 			// Schedules the rebuild of chunks.
-			this.sodiumdynamiclights$scheduleTrackedChunksRebuild(renderer);
+			this.sodium_dynamic_lights$scheduleTrackedChunksRebuild(renderer);
 			return true;
 		}
 		return false;
 	}
 
 	@Override
-	public void sodiumdynamiclights$scheduleTrackedChunksRebuild(@NotNull LevelRenderer renderer) {
+	public void sodium_dynamic_lights$scheduleTrackedChunksRebuild(@NotNull LevelRenderer renderer) {
 		if (this.level == Minecraft.getInstance().level)
-			for (long pos : this.sodiumdynamiclights$trackedLitChunkPos) {
+			for (long pos : this.sodium_dynamic_lights$trackedLitChunkPos) {
 				SodiumDynamicLights.scheduleChunkRebuild(renderer, pos);
 			}
 	}
