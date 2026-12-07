@@ -29,7 +29,9 @@ public final class OptionsPage {
 
     public static void register() {
         SodiumOptions.register(SodiumDynamicLights.MOD_ID, options -> options
-            .setName(SodiumDynamicLights.NAME)
+            .setName("Dynamic Lights")   // in Sodium's menu "Sodium" would be said twice
+            .setNonTintedIcon(id("icon.png"))
+            .setColorTheme(0x97E060)   // the green of the mod's logo
             .addPage(options.createOptionPage(id("dynamic_lights"))
                 .setName(text("page"))
                 .addOptionGroup(options.createOptionGroup(id("mode"))
