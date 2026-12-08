@@ -1,0 +1,4 @@
+{
+  "match": { "items": ["minecraft:bone", "#minecraft:planks"] },
+  "luminance": 9
+}

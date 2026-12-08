@@ -7,7 +7,7 @@
  * see the LICENSE file.
  */
 
-package dev.lambdaurora.lambdynlights.api.item;
+package toni.sodiumdynamiclights.api.item;
 
 import com.google.gson.JsonParser;
 import net.minecraft.resources.Identifier;
@@ -46,6 +46,7 @@ public final class ItemLightSources {
 	 */
 	public static void load(ResourceManager resourceManager) {
 		ITEM_LIGHT_SOURCES.clear();
+		DataItemLights.clear();
 
 		resourceManager.listResources("dynamiclights/item", path -> path.getPath().endsWith(".json"))
 				.forEach(ItemLightSources::load);
@@ -59,11 +60,17 @@ public final class ItemLightSources {
 		try (var reader = new InputStreamReader(resource.open())) {
 			var json = JsonParser.parseReader(reader).getAsJsonObject();
 
+			// the file format of LambDynamicLights 4
+			if (DataItemLights.matches(json)) {
+				DataItemLights.load(id, json);
+				return;
+			}
+
 			ItemLightSource.fromJson(id, json).ifPresent(data -> {
 				if (!STATIC_ITEM_LIGHT_SOURCES.containsKey(data.item()))
 					register(data);
 			});
-		} catch (IOException | IllegalStateException e) {
+		} catch (IOException | RuntimeException e) {
 			SodiumDynamicLights.get().warn("Failed to load item light source \"" + id + "\".");
 		}
 	}
@@ -111,9 +118,12 @@ public final class ItemLightSources {
 	 */
 	public static int getLuminance(ItemStack stack, boolean submergedInWater) {
 		var data = ITEM_LIGHT_SOURCES.get(stack.getItem());
+		int fromFiles = DataItemLights.getLuminance(stack, submergedInWater);
 
 		if (data != null) {
-			return data.getLuminance(stack, submergedInWater);
+			return Math.max(fromFiles, data.getLuminance(stack, submergedInWater));
+		} else if (fromFiles != DataItemLights.NONE) {
+			return fromFiles;
 		} else if (stack.getItem() instanceof BlockItem blockItem)
 			return ItemLightSource.BlockItemLightSource.getLuminance(stack, blockItem.getBlock().defaultBlockState());
 		else return 0;

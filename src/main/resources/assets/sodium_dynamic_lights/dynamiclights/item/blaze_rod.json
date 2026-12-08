@@ -1,4 +1,6 @@
 {
-  "item": "minecraft:blaze_rod",
+  "match": {
+    "items": "minecraft:blaze_rod"
+  },
   "luminance": 10
 }

@@ -7,7 +7,7 @@
  * see the LICENSE file.
  */
 
-package dev.lambdaurora.lambdynlights.api;
+package toni.sodiumdynamiclights.api;
 
 import net.minecraft.util.Mth;
 import toni.sodiumdynamiclights.SodiumDynamicLights;
@@ -157,15 +157,17 @@ public final class DynamicLightHandlers {
 			return 0;
 		if (entity == Minecraft.getInstance().player && !SodiumDynamicLights.get().config.getSelfLightSource().get())
 			return 0;
-		var handler = (DynamicLightHandler<T>) getDynamicLightHandler(entity.getType());
-		if (handler == null)
-			return 0;
 		if (!canLightUp(entity))
 			return 0;
+		// lights from dynamiclights/entity files (the LambDynamicLights 4 format): the brightest wins
+		int fromFiles = DataEntityLights.getLuminance(entity);
+		var handler = (DynamicLightHandler<T>) getDynamicLightHandler(entity.getType());
+		if (handler == null)
+			return fromFiles;
 		if (handler.isWaterSensitive(entity)
 				&& !entity.level().getFluidState(BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ())).isEmpty())
-			return 0;
-		return handler.getLuminance(entity);
+			return fromFiles;
+		return Math.max(fromFiles, handler.getLuminance(entity));
 	}
 
 	/**

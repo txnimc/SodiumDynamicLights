@@ -7,7 +7,7 @@
  * see the LICENSE file.
  */
 
-package dev.lambdaurora.lambdynlights.api;
+package toni.sodiumdynamiclights.api;
 
 /**
  * Represents the entrypoint for SodiumDynamicLights API.

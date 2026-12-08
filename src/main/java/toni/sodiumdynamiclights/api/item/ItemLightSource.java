@@ -7,7 +7,7 @@
  * see the LICENSE file.
  */
 
-package dev.lambdaurora.lambdynlights.api.item;
+package toni.sodiumdynamiclights.api.item;
 
 import com.google.gson.JsonObject;
 import toni.sodiumdynamiclights.SodiumDynamicLights;

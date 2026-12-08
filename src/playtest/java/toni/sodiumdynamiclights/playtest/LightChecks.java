@@ -25,6 +25,37 @@ public final class LightChecks {
             return ol1v3.comparator.api.Checks.result(torch == 14 && stick == 0 && blaze > 0, "torch " + torch + ", stick " + stick + ", blaze rod " + blaze);
         });
 
+        // java data_lights  -> files in the LambDynamicLights 4 format (src/playtest/resources): an item by id, items
+        // by tag, and a file that switches an item's own light off
+        ol1v3.comparator.api.Checks.register("data_lights", () -> {
+            int bone = SodiumDynamicLights.getLuminanceFromItemStack(new ItemStack(Items.BONE), false);
+            int planks = SodiumDynamicLights.getLuminanceFromItemStack(new ItemStack(Items.OAK_PLANKS), false);
+            int glowstone = SodiumDynamicLights.getLuminanceFromItemStack(new ItemStack(Items.GLOWSTONE), false);
+            int lantern = SodiumDynamicLights.getLuminanceFromItemStack(new ItemStack(Items.LANTERN), false);
+            return ol1v3.comparator.api.Checks.result(bone == 9 && planks == 9 && glowstone == 0 && lantern == 15,
+                "bone " + bone + ", oak planks (tag) " + planks + ", glowstone (switched off) " + glowstone + ", lantern (no file) " + lantern);
+        });
+
+        // java pig_light 7  -> the light a dynamiclights/entity file gives the nearest pig
+        ol1v3.comparator.api.Checks.registerWithArgument("pig_light", arg -> {
+            var level = Minecraft.getInstance().level;
+            if (level == null) return ol1v3.comparator.api.Checks.result(false, "no level");
+            for (var entity : level.entitiesForRendering()) {
+                if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath().equals("pig")) {
+                    int light = toni.sodiumdynamiclights.api.DataEntityLights.getLuminance(entity);
+                    return ol1v3.comparator.api.Checks.result(light == Integer.parseInt(arg.trim()), "pig light from files " + light);
+                }
+            }
+            return ol1v3.comparator.api.Checks.result(false, "no pig in sight");
+        });
+
+        // java stepped_aside true  -> whether the mod left the lighting to LambDynamicLights
+        ol1v3.comparator.api.Checks.registerWithArgument("stepped_aside", arg -> {
+            boolean aside = SodiumDynamicLights.steppedAside;
+            return ol1v3.comparator.api.Checks.result(aside == Boolean.parseBoolean(arg.trim()), "stepped aside " + aside
+                + ", mode in effect " + SodiumDynamicLights.get().config.getDynamicLightsMode());
+        });
+
         // java light_min 10  -> the dynamic light level at the player's head is at least this
         ol1v3.comparator.api.Checks.registerWithArgument("light_min", arg -> {
             double level = levelAtPlayer();

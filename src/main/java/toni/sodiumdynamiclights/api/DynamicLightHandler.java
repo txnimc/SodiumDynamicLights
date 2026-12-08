@@ -7,7 +7,7 @@
  * see the LICENSE file.
  */
 
-package dev.lambdaurora.lambdynlights.api;
+package toni.sodiumdynamiclights.api;
 
 import toni.sodiumdynamiclights.SodiumDynamicLights;
 import net.minecraft.world.entity.LivingEntity;

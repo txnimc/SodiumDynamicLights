@@ -12,7 +12,7 @@ package toni.sodiumdynamiclights.mixin.lightsource;
 import toni.sodiumdynamiclights.DynamicLightSource;
 import toni.sodiumdynamiclights.ExplosiveLightingMode;
 import toni.sodiumdynamiclights.SodiumDynamicLights;
-import dev.lambdaurora.lambdynlights.api.DynamicLightHandlers;
+import toni.sodiumdynamiclights.api.DynamicLightHandlers;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.PrimedTnt;

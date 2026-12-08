@@ -11,8 +11,8 @@ package toni.sodiumdynamiclights;
 
 import toni.sodiumdynamiclights.accessor.WorldRendererAccessor;
 import toni.sodiumdynamiclights.platform.Platform;
-import dev.lambdaurora.lambdynlights.api.DynamicLightHandlers;
-import dev.lambdaurora.lambdynlights.api.item.ItemLightSources;
+import toni.sodiumdynamiclights.api.DynamicLightHandlers;
+import toni.sodiumdynamiclights.api.item.ItemLightSources;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -56,6 +56,11 @@ public class SodiumDynamicLights {
 	private static final double MAX_RADIUS = 7.75;
 	private static final double MAX_RADIUS_SQUARED = MAX_RADIUS * MAX_RADIUS;
 	private static SodiumDynamicLights INSTANCE;
+	/**
+	 * LambDynamicLights itself is installed: it does the lighting, and this mod stays out of its way (the mode reads
+	 * as off, see {@link DynamicLightsConfig#getDynamicLightsMode()}), so nothing is lit twice.
+	 */
+	public static boolean steppedAside;
 	public final Logger logger = LoggerFactory.getLogger(NAMESPACE);
 	public final DynamicLightsConfig config = new DynamicLightsConfig();
 	private final Set<DynamicLightSource> dynamicLightSources = new HashSet<>();
@@ -81,6 +86,8 @@ public class SodiumDynamicLights {
 	public void onInitializeClient() {
 		INSTANCE = this;
 		this.log("Initializing SodiumDynamicLights...");
+		steppedAside = Platform.get().isModLoaded("lambdynlights");
+		if (steppedAside) LOG.info("LambDynamicLights is installed: it does the dynamic lighting, {} stays off", NAME);
 		DynamicLightsConfig.load();
 		DynamicLightHandlers.registerDefaultHandlers();
 	}
@@ -99,7 +106,10 @@ public class SodiumDynamicLights {
 
 	/** Client resources were (re)loaded: reads the item light sources (mixin ReloadableResourceManagerMixin). */
 	public static void onResourceReload(net.minecraft.server.packs.resources.ResourceManager manager) {
-		if (INSTANCE != null) ItemLightSources.load(manager);
+		// stepped aside: LambDynamicLights reads these files itself
+		if (INSTANCE == null || steppedAside) return;
+		ItemLightSources.load(manager);
+		toni.sodiumdynamiclights.api.DataEntityLights.load(manager);
 	}
 
 	/**

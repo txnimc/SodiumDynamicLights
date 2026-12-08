@@ -30,6 +30,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MinecraftClientMixin {
 	@Inject(method = "updateLevelInEngines", at = @At("HEAD"))
 	private void onUpdateLevelInEngines(ClientLevel level, CallbackInfo ci) {
-		SodiumDynamicLights.get().clearLightSources();
+		// null when the game is closing after a crash that came before this mod started: stay out of the crash report
+		var mod = SodiumDynamicLights.get();
+		if (mod != null) mod.clearLightSources();
 	}
 }

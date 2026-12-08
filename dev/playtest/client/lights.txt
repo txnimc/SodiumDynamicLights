@@ -15,6 +15,14 @@ java mod_loaded
 java torch_light
 java options_page
 java config_is mode=REALTIME
+java stepped_aside false
+
+# lights from files in the LambDynamicLights 4 format
+java data_lights
+cmd summon minecraft:pig 3.5 -60 0.5 {NoAI:1b}
+wait 20
+java pig_light 7
+cmd kill @e[type=minecraft:pig]
 
 # nothing held: no dynamic light
 camera back

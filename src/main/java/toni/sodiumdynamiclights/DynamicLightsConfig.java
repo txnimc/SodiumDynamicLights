@@ -185,7 +185,7 @@ public class DynamicLightsConfig {
 	 * @return the dynamic lights mode
 	 */
 	public DynamicLightsMode getDynamicLightsMode() {
-		return DYNAMIC_LIGHTS_MODE.get();
+		return SodiumDynamicLights.steppedAside ? DynamicLightsMode.OFF : DYNAMIC_LIGHTS_MODE.get();
 	}
 
 	/**

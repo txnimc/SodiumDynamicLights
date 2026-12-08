@@ -1,0 +1,4 @@
+{
+  "match": { "type": ["minecraft:pig"] },
+  "luminance": [3, { "type": "lambdynlights:wet_sensitive", "dry": 7, "wet": 1 }]
+}

@@ -1,0 +1,14 @@
+# Next to LambDynamicLights itself: the game starts (no clash over LambDynamicLights' packages) and this mod leaves
+# the lighting to it. Not in a tier: add LambDynamicLights to the target's deps.dev_mods_client for the run, e.g.
+# maven.modrinth:lambdynamiclights:4.8.12+1.21.1 (on Fabric also Fabric API), and take it out again.
+
+wait 40
+java mod_loaded
+java stepped_aside true
+java config_is mode=REALTIME
+cmd item replace entity @a weapon.mainhand with minecraft:torch
+wait 30
+java light_max 0
+cmd item replace entity @a weapon.mainhand with minecraft:air
+logged ldl_running /LambDynamicLights/
+logged director_ran /\[playtest\] finished/
