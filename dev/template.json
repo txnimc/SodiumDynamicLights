@@ -1,6 +1,6 @@
 {
   "about": "Template files in this mod (never edit them here). Written by sync_template.py.",
-  "version": 5,
+  "version": 6,
   "synced": "2026-12-08",
   "tokens": {
     "package": "toni.sodiumdynamiclights",
@@ -36,15 +36,15 @@
     "buildSrc/src/main/kotlin/ModBuild.kt": "843082d213046009a606",
     "buildSrc/src/main/kotlin/Renames.kt": "1b3dff1a6102d9ecb216",
     "buildSrc/src/main/kotlin/SrgNames.kt": "59d51135b8181bb4754e",
-    "dev/playtest/README.md": "ebb2efb208737b86c42c",
-    "dev/playtest/playtest.py": "5b5e05615655b58ef35f",
+    "dev/playtest/README.md": "1ebf1209354ce839c5cb",
+    "dev/playtest/playtest.py": "5b8d60b922d66106962d",
     "dev/stubs/README.md": "d30bb882d885412b6893",
     "gradle/gradle-daemon-jvm.properties": "1295d2fe57e7785b1a0b",
     "gradle/wrapper/gradle-wrapper.jar": "423cb469ccc0ecc31f0e",
-    "gradle/wrapper/gradle-wrapper.properties": "89c4ae09f7c0973022d5",
+    "gradle/wrapper/gradle-wrapper.properties": "a75f8cb146e3b97e9ced",
     "gradlew": "fb68debc1b1acf8ec55d",
     "gradlew.bat": "fedad02c18e266ec0949",
     "settings.gradle.kts": "880e888ac5b9c964ae9c",
-    "stonecutter.gradle.kts": "a296ebac5e14f05cbf5f"
+    "stonecutter.gradle.kts": "06e50e6768bc430e8da3"
   }
 }

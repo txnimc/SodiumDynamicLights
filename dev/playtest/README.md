@@ -16,11 +16,12 @@ own project: `./gradlew publishToMavenLocal` in `comparator/` (all targets).
 
 ```
 python dev/playtest/playtest.py list                                   # the targets
-python dev/playtest/playtest.py server --target 26.3-fabric            # headless: boot, commands, log checks
+python dev/playtest/playtest.py server --target 26.4-fabric            # headless: boot, commands, log checks
 python dev/playtest/playtest.py client --target 1.20.1-forge           # real client, scripted, screenshots
-python dev/playtest/playtest.py client --target 26.3-fabric --script dev/playtest/client/my_feature.txt
+python dev/playtest/playtest.py client --target 26.4-fabric --script dev/playtest/client/my_feature.txt
 python dev/playtest/playtest.py matrix --tier servers                  # every target, server smoke, 8 games at a time
 python dev/playtest/playtest.py matrix --tier full --jobs 4            # fewer at once (--jobs 1: one after another)
+python dev/playtest/playtest.py matrix --tier full --only 26.4         # only some targets of a tier (names or prefixes, comma separated)
 python dev/playtest/playtest.py build --target 26.1.2-neoforge         # just build (no --target: ./gradlew dist)
 ```
 

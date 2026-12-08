@@ -1,10 +1,10 @@
 // A template file (dev/template.json): only the `mod:begin` ... `mod:end` part is this mod's own.
 plugins {
     id("dev.kikugie.stonecutter")
-    id("net.fabricmc.fabric-loom") version "1.18.2" apply false
-    id("net.fabricmc.fabric-loom-remap") version "1.18.2" apply false
-    id("net.neoforged.moddev") version "2.0.147" apply false
-    id("net.neoforged.moddev.legacyforge") version "2.0.147" apply false
+    id("net.fabricmc.fabric-loom") version "1.19.7" apply false
+    id("net.fabricmc.fabric-loom-remap") version "1.19.7" apply false
+    id("net.neoforged.moddev") version "2.0.150" apply false
+    id("net.neoforged.moddev.legacyforge") version "2.0.150" apply false
     id("dev.kikugie.fletching-table.mixin") version "0.2.0-beta.3" apply false
     id("dev.kikugie.fletching-table.neoforge") version "0.2.0-beta.3" apply false
 }
@@ -12,7 +12,7 @@ plugins {
 // The target the shared src/ currently represents. Switch with `./gradlew "Set active project to <target>"`
 // (or the Stonecutter IDE buttons); always switch back before committing.
 // mod:begin active
-stonecutter active "26.3-fabric"
+stonecutter active "26.4-fabric"
 // mod:end active
 
 stonecutter parameters {

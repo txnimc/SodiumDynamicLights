@@ -4,5 +4,6 @@
   {"from": "net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile", "to": "net.minecraft.world.entity.projectile.AbstractHurtingProjectile", "when": "<1.21.11"},
   {"from": "net.minecraft.world.entity.vehicle.minecart.AbstractMinecart", "to": "net.minecraft.world.entity.vehicle.AbstractMinecart", "when": "<1.21.11"},
   {"from": "entityChunkPos.x()", "to": "entityChunkPos.x", "when": "<1.21.11"},
-  {"from": "entityChunkPos.z()", "to": "entityChunkPos.z", "when": "<1.21.11"}
+  {"from": "entityChunkPos.z()", "to": "entityChunkPos.z", "when": "<1.21.11"},
+  {"from": "Math.clamp(", "to": "Mth.clamp(", "when": "<26.4"}
 ]

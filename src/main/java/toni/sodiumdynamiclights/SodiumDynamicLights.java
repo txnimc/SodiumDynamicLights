@@ -206,7 +206,7 @@ public class SodiumDynamicLights {
 		}
 		this.lightSourcesLock.readLock().unlock();
 
-		return Mth.clamp(result, 0, 15);
+		return Math.clamp(result, 0, 15);
 	}
 
 	/**

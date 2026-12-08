@@ -2,9 +2,9 @@
 """Playtest runner: builds a target, starts the real game through Gradle, drives it, and reports.
 
   python dev/playtest/playtest.py list
-  python dev/playtest/playtest.py build  [--target 26.3-fabric ...]
-  python dev/playtest/playtest.py server --target 26.3-fabric [--script dev/playtest/server/smoke.txt]
-  python dev/playtest/playtest.py client --target 26.3-fabric [--script dev/playtest/client/smoke.txt] [--xvfb]
+  python dev/playtest/playtest.py build  [--target 26.4-fabric ...]
+  python dev/playtest/playtest.py server --target 26.4-fabric [--script dev/playtest/server/smoke.txt]
+  python dev/playtest/playtest.py client --target 26.4-fabric [--script dev/playtest/client/smoke.txt] [--xvfb]
   python dev/playtest/playtest.py matrix [--tier quick]
 
 server, client and matrix take --no-dev-mods: the game runs load the other mods a target lists in deps.dev_mods
@@ -717,7 +717,7 @@ def build(target_list: list[str]) -> int:
     return subprocess.call(gradle() + tasks + ["--console=plain"], cwd=ROOT)
 
 
-def matrix(tier: str, xvfb: bool, parallel: int, tile: bool = True) -> int:
+def matrix(tier: str, xvfb: bool, parallel: int, tile: bool = True, only: list[str] | None = None) -> int:
     cfg = json.loads((HERE / "matrix.json").read_text(encoding="utf-8"))
     jobs = cfg["tiers"].get(tier)
     if jobs is None:
@@ -726,8 +726,13 @@ def matrix(tier: str, xvfb: bool, parallel: int, tile: bool = True) -> int:
     for job in jobs:
         tlist = targets() if job.get("targets") == "all" else job["targets"]
         for t in tlist:
+            # --only 26.4 / --only 26.4-fabric,1.20.1: just the targets whose name starts with one of these
+            if only and not any(t.startswith(o) for o in only):
+                continue
             check_target(t)
             todo.append((t, job, HERE / job["script"] if job.get("script") else None))
+    if not todo:
+        sys.exit(f"tier {tier!r} has no job for {', '.join(only or [])}")
     # a client run may have to make the test world with the server first
     prepare([(t, m) for t, job, _ in todo for m in (("server",) if job["mode"] == "server" else ("server", "client"))])
 
@@ -779,7 +784,7 @@ def main() -> int:
     b.add_argument("--target", action="append", default=[])
     for name in ("server", "client"):
         p = sub.add_parser(name)
-        p.add_argument("--target", default=None, help="e.g. 26.3-fabric (default: the active Stonecutter target)")
+        p.add_argument("--target", default=None, help="e.g. 26.4-fabric (default: the active Stonecutter target)")
         p.add_argument("--script", type=Path, default=None, help=f"default: dev/playtest/{name}/smoke.txt")
         p.add_argument("--fresh", action="store_true", help="make a new test world")
         p.add_argument("--boot-timeout", type=float, default=1800, help="seconds for the game to start")
@@ -792,6 +797,7 @@ def main() -> int:
     m.add_argument("--tier", default="quick")
     m.add_argument("--xvfb", action="store_true")
     m.add_argument("--jobs", type=int, default=8, help="games running at the same time (default 8; 1: one after another)")
+    m.add_argument("--only", default=None, help="only these targets of the tier: names or prefixes, comma separated (26.4 or 26.4-fabric,1.20.1)")
     m.add_argument("--no-tile", action="store_true", help="don't lay the game windows out in a grid (they keep 1280x720 and overlap)")
     for p in (sub.choices["server"], sub.choices["client"], m):
         p.add_argument("--no-dev-mods", action="store_true", help="run without the deps.dev_mods mods (-Pdev.mods=false; out folders get -nodevmods)")
@@ -818,7 +824,8 @@ def main() -> int:
         return build([check_target(t) for t in a.target])
     if a.mode == "matrix":
         try:
-            return matrix(a.tier, a.xvfb, max(1, a.jobs), not a.no_tile)
+            return matrix(a.tier, a.xvfb, max(1, a.jobs), not a.no_tile,
+                          [o.strip() for o in a.only.split(",") if o.strip()] if a.only else None)
         except ScriptError as e:
             sys.exit(str(e))
     target = check_target(a.target or active_target() or targets()[0])
