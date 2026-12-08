@@ -14,10 +14,19 @@ server  Boots the dedicated server (runServer) in a flat world, waits for "Done"
         RCON, stops it, and checks the log for mixin failures, crashes and errors from the mod. Headless: runs
         anywhere Java runs. This is the boot-to-Done gate that catches broken common mixins and registration.
 client  Starts the real client (runClient) straight into the flat world (the server mode makes it the first time).
-        The mod's playtest director (src/.../playtest/Playtest.java) runs the script in game: real key presses,
-        commands, Java checks, screenshots. Needs a display: a desktop, or --xvfb on a headless Linux box.
-        The game window is hidden while it runs (no stolen focus or mouse); --show keeps it on screen.
-matrix  Runs the jobs of a tier in dev/playtest/matrix.json, one after another.
+        Comparator (the playtest harness mod, in dev runs only) runs the script in game: real key presses,
+        commands, Java checks (src/playtest/java), screenshots. Needs a display: a desktop, or --xvfb on a headless
+        Linux box. The game window is shown so you can watch, with the progress in its title, but it never takes
+        the keyboard focus or the mouse cursor. --hide keeps it off the screen; --mouse lets the game capture the
+        cursor when you click into it.
+matrix  Runs the jobs of a tier in dev/playtest/matrix.json, several games at once: --jobs N (default 8; 1 is one
+        after another). Two jobs of the same target never overlap. The client windows are laid out in a grid on the
+        screen, so with 8 of them each is smaller than the usual 1280x720 and so are its screenshots (--no-tile, or
+        --jobs 1, for full-size ones).
+
+One Gradle call builds everything first and writes each target's launch command
+(versions/<target>/build/playtest/<mode>.launch.json, out/prepare.log); the games are then started from those files,
+without Gradle, so a matrix does not pay Gradle's start-up for every game and the games can run side by side.
 
 Each run writes dev/playtest/out/<target>-<mode>-<script>/: summary.json (what passed and failed), game.log (the full
 Gradle and game output), results.json and shots/*.png (client). Exit code 0 only when everything passed.
@@ -236,11 +245,80 @@ def gradle() -> list[str]:
     return [str(wrapper)]
 
 
-class Game:
-    """A Gradle run task whose output is copied to a log file and watched line by line."""
+# cells for the game windows of a matrix that runs several clients at once (None: windows open where they like)
+TILE_SLOTS = None
+TILE_COUNT = 0
 
-    def __init__(self, target: str, task: str, props: dict[str, str], log: Path, xvfb: bool = False):
-        cmd = gradle() + [f":{target}:{task}", "--console=plain"] + [f"-P{k}={v}" for k, v in {**props, **EXTRA_PROPS}.items()]
+MARKERS = {"out": "@OUT@", "script": "@SCRIPT@", "pidfile": "@PID@"}
+PRINT_LOCK = threading.Lock()
+
+
+def say(text: str):
+    with PRINT_LOCK:
+        print(text, flush=True)
+
+
+def prepare(wanted: list[tuple[str, str]]) -> None:
+    """One Gradle call: builds every (target, mode) in `wanted` and writes its launch file. Targets that fail are
+    reported when their game is started (no launch file)."""
+    wanted = sorted(set(wanted))
+    tasks = []
+    for target, mode in wanted:
+        launch_file(target, mode).unlink(missing_ok=True)
+        tasks.append(f":{target}:playtest{mode.capitalize()}Launch")
+    props = {"playtest.world": WORLD, "playtest.audit": "1", **{f"playtest.{k}": v for k, v in MARKERS.items()}, **EXTRA_PROPS}
+    cmd = gradle() + tasks + ["--continue", "--console=plain"] + [f"-P{k}={v}" for k, v in props.items()]
+    OUT.mkdir(parents=True, exist_ok=True)
+    log = OUT / f"prepare{OUT_SUFFIX}.log"
+    names = sorted({t for t, _ in wanted})
+    say(f"building {len(names)} target(s) with one Gradle call: {', '.join(names)}  (the first time sets up Minecraft: minutes)")
+    t0 = time.time()
+    with open(log, "w", encoding="utf-8", errors="replace") as f:
+        f.write("$ " + " ".join(cmd) + "\n")
+        f.flush()
+        code = subprocess.call(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
+    missing = sorted({t for t, m in wanted if not launch_file(t, m).is_file()})
+    say(f"built in {int(time.time() - t0)} s" + (f", FAILED for {', '.join(missing)} (see {log})" if missing or code else ""))
+
+
+def launch_file(target: str, mode: str) -> Path:
+    return ROOT / "versions" / target / "build" / "playtest" / f"{mode}.launch.json"
+
+
+def place_mods(workdir: Path, jars: list[str]) -> None:
+    """Makes run/mods hold this side's dev mods (client-only mods stay out of a server), the way the devMods Gradle
+    tasks do before runClient / runServer: prepare ran both, so the folder is as the last one left it."""
+    mods = workdir / "mods"
+    placed = mods / ".dev-mods"
+    want = {Path(j).name: Path(j) for j in jars}
+    if placed.is_file():
+        for name in placed.read_text(encoding="utf-8").split("\n"):
+            if name.strip() and name not in want:
+                (mods / name).unlink(missing_ok=True)
+    mods.mkdir(parents=True, exist_ok=True)
+    for name, jar in want.items():
+        if not (mods / name).is_file() or (mods / name).stat().st_size != jar.stat().st_size:
+            shutil.copyfile(jar, mods / name)
+    if want:
+        placed.write_text("\n".join(want), encoding="utf-8")
+    else:
+        placed.unlink(missing_ok=True)
+
+
+class Game:
+    """The game, started from the launch file Gradle wrote for a target (prepare); its output is copied to a log file
+    and watched line by line."""
+
+    def __init__(self, target: str, mode: str, values: dict[str, str | None], log: Path, xvfb: bool = False,
+                 jvm_args: tuple[str, ...] = ()):
+        launch = json.loads(launch_file(target, mode).read_text(encoding="utf-8"))
+        launch["jvmArgs"] = list(jvm_args) + launch["jvmArgs"]
+        self.values = {MARKERS[k]: (Path(v).as_posix() if v else None) for k, v in values.items()}
+        self.files = log.parent
+        classpath = self.files / f"{mode}.classpath.args"
+        joined = os.pathsep.join(launch["classpath"]).replace("\\", "\\\\")
+        classpath.write_text(f'-cp\n"{joined}"\n', encoding="utf-8")
+        cmd = [launch["java"]] + self._fill(launch["jvmArgs"]) + ["@" + str(classpath), launch["mainClass"]] + self._fill(launch["args"])
         if xvfb:
             if not shutil.which("xvfb-run"):
                 sys.exit("--xvfb needs xvfb-run (apt install xvfb)")
@@ -249,11 +327,47 @@ class Game:
         self.lock = threading.Lock()
         self.log = open(log, "w", encoding="utf-8", errors="replace")
         self.log.write("$ " + " ".join(cmd) + "\n")
+        self.log.flush()
+        workdir = Path(launch["workingDir"])
+        workdir.mkdir(parents=True, exist_ok=True)
+        if launch.get("mods") is not None:
+            place_mods(workdir, launch["mods"])
         kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if WIN else {"start_new_session": True}
-        self.proc = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        self.proc = subprocess.Popen(cmd, cwd=workdir, env={**os.environ, **launch.get("environment", {})},
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                      text=True, encoding="utf-8", errors="replace", **kw)
         self.reader = threading.Thread(target=self._pump, daemon=True)
         self.reader.start()
+
+    def _fill_line(self, text: str) -> str | None:
+        """Puts this run's values in place of the markers; None for an argument whose value this run doesn't have."""
+        for marker, value in self.values.items():
+            if marker in text:
+                if value is None:
+                    return None
+                text = text.replace(marker, value)
+        for marker in MARKERS.values():
+            if marker in text:
+                return None
+        return text
+
+    def _fill(self, args: list[str]) -> list[str]:
+        out = []
+        for arg in args:
+            if arg.startswith("@"):
+                # an argument file (ModDevGradle writes them; Loom only makes its own when it starts the game itself)
+                source = Path(arg[1:].replace("\\\\", "\\"))
+                if not source.is_file():
+                    continue
+                lines = [self._fill_line(line) for line in source.read_text(encoding="utf-8").splitlines()]
+                copy = self.files / source.name
+                copy.write_text("\n".join(line for line in lines if line is not None) + "\n", encoding="utf-8")
+                out.append("@" + str(copy))
+            else:
+                filled = self._fill_line(arg)
+                if filled is not None:
+                    out.append(filled)
+        return out
 
     def _pump(self):
         for line in self.proc.stdout:
@@ -440,9 +554,11 @@ def run_server(target: str, script: Path | None, fresh: bool, boot_timeout: floa
     port, rcon_port = free_port(), free_port()
     prepare_server_dir(run, port, rcon_port)
     pid_file = out / "pid"
-    print(f"[{target}] server: building and starting (the first run downloads and sets up Minecraft: minutes)", flush=True)
+    if not launch_file(target, "server").is_file():
+        return finish(target, "server", script, out, [not_built(target)], [], time.time())
+    say(f"[{target}] server: starting")
     t0 = time.time()
-    game = Game(target, "runServer", {"playtest.world": WORLD, "playtest.pidfile": str(pid_file)}, out / "game.log")
+    game = Game(target, "server", {"out": None, "script": None, "pidfile": str(pid_file)}, out / "game.log")
     checks: list[dict] = []
     ok_boot = game.wait_for(r"Done \(\d", boot_timeout, "waiting for the server")
     if ok_boot:
@@ -462,10 +578,10 @@ def run_server(target: str, script: Path | None, fresh: bool, boot_timeout: floa
                     if op == "wait":
                         time.sleep(float(arg))
                     elif op == "log":
-                        print(f"  {arg}")
+                        say(f"[{target}]   {arg}")
                     elif op == "cmd":
                         reply = rcon.command(arg)
-                        print(f"  /{arg} -> {reply.strip()[:200]}")
+                        say(f"[{target}]   /{arg} -> {reply.strip()[:200]}")
                         if RCON_ERRORS.search(reply):
                             checks.append({"name": f"cmd/{n}", "pass": False, "detail": f"/{arg} -> {reply.strip()}"})
                     elif op == "check":
@@ -517,7 +633,7 @@ def run_client(target: str, script: Path | None, xvfb: bool, timeout: float, boo
     steps = parse_script(script, mc, None) if script else []
     run = ROOT / "versions" / target / "run"
     if fresh or not (run / "saves" / WORLD / "level.dat").is_file():
-        print(f"[{target}] client: making the flat test world with the dedicated server first", flush=True)
+        say(f"[{target}] client: making the flat test world with the dedicated server first")
         made = run_server(target, None, fresh=True, boot_timeout=boot_timeout)
         if not (run / "saves" / WORLD / "level.dat").is_file():
             return finish(target, "client", script, out_dir(target, "client", script),
@@ -530,18 +646,27 @@ def run_client(target: str, script: Path | None, xvfb: bool, timeout: float, boo
         "skipMultiplayerWarning": "true", "joinedFirstServer": "true", "renderDistance": "6", "simulationDistance": "6",
         "fullscreen": "false", "narrator": "0",
     }, ":")
+    if not target.endswith("-fabric"):
+        # no loader-made early loading window: it opens before the game can be told not to take the focus
+        merge_properties(run / "config" / "fml.toml", {"earlyWindowControl": "false"}, " = ")
     pid_file = out / "pid"
-    gprops = {"playtest.world": WORLD, "playtest.out": str(out), "playtest.pidfile": str(pid_file), "playtest.audit": "1"}
-    if script:
-        gprops["playtest.script"] = str(script.resolve())
-    print(f"[{target}] client: starting the game (the director closes it when the script ends)", flush=True)
+    if not launch_file(target, "client").is_file():
+        return finish(target, "client", script, out, [not_built(target)], [], time.time())
+    values = {"out": str(out), "script": str(script.resolve()) if script else None, "pidfile": str(pid_file)}
+    say(f"[{target}] client: starting the game (the director closes it when the script ends)")
     t0 = time.time()
-    game = Game(target, "runClient", gprops, out / "game.log", xvfb=xvfb)
-    checks: list[dict] = []
-    if not game.wait_exit(timeout):
-        checks.append({"name": "timeout", "pass": False, "detail": f"the game was still running after {int(timeout)} s: stopped it"})
-        game.kill(pid_file)
-    game.close()
+    slot = TILE_SLOTS.get() if TILE_SLOTS is not None else None
+    try:
+        tile = (f"-Dcomparator.playtest.tile={slot}/{TILE_COUNT}",) if slot is not None else ()
+        game = Game(target, "client", values, out / "game.log", xvfb=xvfb, jvm_args=tile)
+        checks: list[dict] = []
+        if not game.wait_exit(timeout):
+            checks.append({"name": "timeout", "pass": False, "detail": f"the game was still running after {int(timeout)} s: stopped it"})
+            game.kill(pid_file)
+        game.close()
+    finally:
+        if slot is not None:
+            TILE_SLOTS.put(slot)
     text = game.text()
     res_file = out / "results.json"
     shots = []
@@ -558,6 +683,10 @@ def run_client(target: str, script: Path | None, xvfb: bool, timeout: float, boo
     return finish(target, "client", script, out, checks, problems(text, props["mod.id"], props["mod.group"]), t0, shots)
 
 
+def not_built(target: str) -> dict:
+    return {"name": "build", "pass": False, "detail": f"{target} did not build: see {OUT / ('prepare' + OUT_SUFFIX + '.log')}"}
+
+
 def copy_latest_log(run: Path, out: Path):
     latest = run / "logs" / "latest.log"
     if latest.is_file():
@@ -571,13 +700,14 @@ def finish(target, mode, script, out: Path, checks, probs, t0, shots=()) -> dict
                "seconds": int(time.time() - t0), "checks": checks, "problems": probs, "shots": list(shots),
                "log": str(out / "game.log"), "out": str(out)}
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"\n[{target}] {mode} {'PASSED' if passed else 'FAILED'} in {summary['seconds']} s  ({out})")
+    lines = [f"\n[{target}] {mode} {'PASSED' if passed else 'FAILED'} in {summary['seconds']} s  ({out})"]
     for c in checks:
-        print(f"  {'PASS' if c['pass'] else 'FAIL'}  {c['name']}: {c['detail'][:300]}")
+        lines.append(f"  {'PASS' if c['pass'] else 'FAIL'}  {c['name']}: {c['detail'][:300]}")
     for p in probs[:15]:
-        print(f"  {p['kind'].upper():14} game.log:{p['line']}  {p['text'][:240]}")
-    for s in shots:
-        print(f"  shot  {s}")
+        lines.append(f"  {p['kind'].upper():14} game.log:{p['line']}  {p['text'][:240]}")
+    for shot in shots:
+        lines.append(f"  shot  {shot}")
+    say("\n".join(lines))
     return summary
 
 
@@ -587,24 +717,57 @@ def build(target_list: list[str]) -> int:
     return subprocess.call(gradle() + tasks + ["--console=plain"], cwd=ROOT)
 
 
-def matrix(tier: str, xvfb: bool) -> int:
+def matrix(tier: str, xvfb: bool, parallel: int, tile: bool = True) -> int:
     cfg = json.loads((HERE / "matrix.json").read_text(encoding="utf-8"))
     jobs = cfg["tiers"].get(tier)
     if jobs is None:
         sys.exit(f"no tier {tier!r} in matrix.json (has {', '.join(cfg['tiers'])})")
-    results = []
+    todo = []
     for job in jobs:
         tlist = targets() if job.get("targets") == "all" else job["targets"]
         for t in tlist:
             check_target(t)
-            script = HERE / job["script"] if job.get("script") else None
-            if job["mode"] == "server":
-                results.append(run_server(t, script, job.get("fresh", False), job.get("boot_timeout", 1800)))
-            else:
-                results.append(run_client(t, script, xvfb or job.get("xvfb", False), job.get("timeout", 900), job.get("boot_timeout", 1800), False))
-    print("\n=== matrix", tier)
+            todo.append((t, job, HERE / job["script"] if job.get("script") else None))
+    # a client run may have to make the test world with the server first
+    prepare([(t, m) for t, job, _ in todo for m in (("server",) if job["mode"] == "server" else ("server", "client"))])
+
+    # one game per target at a time (they share its run folder), `parallel` games in all
+    locks = {t: threading.Lock() for t, _, _ in todo}
+
+    def run(item) -> dict:
+        t, job, script = item
+        with locks[t]:
+            try:
+                if job["mode"] == "server":
+                    return run_server(t, script, job.get("fresh", False), job.get("boot_timeout", 1800))
+                return run_client(t, script, xvfb or job.get("xvfb", False), job.get("timeout", 900), job.get("boot_timeout", 1800), job.get("fresh", False))
+            except Exception as e:  # one broken job must not take the others down
+                return {"target": t, "mode": job["mode"], "script": str(script) if script else None, "passed": False,
+                        "seconds": 0, "checks": [{"name": "runner", "pass": False, "detail": repr(e)}]}
+
+    t0 = time.time()
+    clients = min(parallel, sum(1 for _, job, _ in todo if job["mode"] != "server"))
+    if tile and clients > 1 and "playtest.hide" not in EXTRA_PROPS:
+        # each client window gets its own cell of a grid on the screen, smaller than the usual 1280x720 when needed
+        global TILE_SLOTS, TILE_COUNT
+        import queue
+        TILE_COUNT = clients
+        TILE_SLOTS = queue.Queue()
+        for i in range(clients):
+            TILE_SLOTS.put(i)
+    if parallel > 1 and len(todo) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        say(f"running {len(todo)} job(s), {min(parallel, len(todo))} at a time")
+        with ThreadPoolExecutor(max_workers=parallel) as pool:
+            results = list(pool.map(run, todo))
+    else:
+        results = [run(item) for item in todo]
+    print(f"\n=== matrix {tier}  ({int(time.time() - t0)} s for the games)")
     for r in results:
-        print(f"  {'PASS' if r['passed'] else 'FAIL'}  {r['target']:22} {r['mode']:6} {Path(r['script']).name if r['script'] else ''}")
+        print(f"  {'PASS' if r['passed'] else 'FAIL'}  {r['target']:22} {r['mode']:6} {Path(r['script']).name if r['script'] else '':24} {r['seconds']:4} s")
+        for c in r["checks"]:
+            if not c["pass"]:
+                print(f"        {c['name']}: {c['detail'][:200]}")
     return 0 if all(r["passed"] for r in results) else 1
 
 
@@ -619,7 +782,7 @@ def main() -> int:
         p.add_argument("--target", default=None, help="e.g. 26.3-fabric (default: the active Stonecutter target)")
         p.add_argument("--script", type=Path, default=None, help=f"default: dev/playtest/{name}/smoke.txt")
         p.add_argument("--fresh", action="store_true", help="make a new test world")
-        p.add_argument("--boot-timeout", type=float, default=1800, help="seconds for Gradle + game start (first runs are slow)")
+        p.add_argument("--boot-timeout", type=float, default=1800, help="seconds for the game to start")
         if name == "client":
             p.add_argument("--timeout", type=float, default=2400, help="seconds for the whole client run")
             p.add_argument("--xvfb", action="store_true", help="run under xvfb-run (headless Linux)")
@@ -628,13 +791,19 @@ def main() -> int:
     m = sub.add_parser("matrix")
     m.add_argument("--tier", default="quick")
     m.add_argument("--xvfb", action="store_true")
+    m.add_argument("--jobs", type=int, default=8, help="games running at the same time (default 8; 1: one after another)")
+    m.add_argument("--no-tile", action="store_true", help="don't lay the game windows out in a grid (they keep 1280x720 and overlap)")
     for p in (sub.choices["server"], sub.choices["client"], m):
         p.add_argument("--no-dev-mods", action="store_true", help="run without the deps.dev_mods mods (-Pdev.mods=false; out folders get -nodevmods)")
     for p in (sub.choices["client"], m):
-        p.add_argument("--show", action="store_true", help="keep the game window on screen (client runs hide it otherwise)")
+        p.add_argument("--hide", action="store_true", help="keep the game window off the screen (it is shown without focus otherwise)")
+        p.add_argument("--mouse", action="store_true", help="let the game capture the mouse cursor when its window is clicked")
+        p.add_argument("--show", action="store_true", help=argparse.SUPPRESS)  # the old flag: showing is the default now
     a = ap.parse_args()
-    if getattr(a, "show", False):
-        EXTRA_PROPS["playtest.show"] = "1"
+    if getattr(a, "hide", False):
+        EXTRA_PROPS["playtest.hide"] = "1"
+    if getattr(a, "mouse", False):
+        EXTRA_PROPS["playtest.mouse"] = "1"
     if getattr(a, "no_dev_mods", False):
         global OUT_SUFFIX
         EXTRA_PROPS["dev.mods"] = "false"
@@ -648,13 +817,17 @@ def main() -> int:
     if a.mode == "build":
         return build([check_target(t) for t in a.target])
     if a.mode == "matrix":
-        return matrix(a.tier, a.xvfb)
+        try:
+            return matrix(a.tier, a.xvfb, max(1, a.jobs), not a.no_tile)
+        except ScriptError as e:
+            sys.exit(str(e))
     target = check_target(a.target or active_target() or targets()[0])
     script = a.script or HERE / a.mode / "smoke.txt"
     script = script if script.is_absolute() else (Path.cwd() / script).resolve()
     if not script.is_file():
         sys.exit(f"no script {script}")
     try:
+        prepare([(target, "server")] + ([(target, "client")] if a.mode == "client" else []))
         if a.mode == "server":
             r = run_server(target, script, a.fresh, a.boot_timeout, a.keep_open)
         else:

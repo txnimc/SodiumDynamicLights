@@ -25,7 +25,7 @@
       {
         "targets": "all",
         "mode": "client",
-        "script": "client/smoke.txt"
+        "script": "client/lights.txt"
       }
     ],
     "lights": [

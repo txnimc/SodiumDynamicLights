@@ -11,7 +11,6 @@ package toni.sodiumdynamiclights;
 
 import toni.sodiumdynamiclights.accessor.WorldRendererAccessor;
 import toni.sodiumdynamiclights.platform.Platform;
-import toni.sodiumdynamiclights.playtest.PlaytestBoot;
 import dev.lambdaurora.lambdynlights.api.DynamicLightHandlers;
 import dev.lambdaurora.lambdynlights.api.item.ItemLightSources;
 
@@ -67,7 +66,6 @@ public class SodiumDynamicLights {
 	/** Common entry: every loader's entry class calls this first, on the client and on a dedicated server. */
 	public static void init(Platform platform) {
 		Platform.set(platform);
-		PlaytestBoot.init();
 		LOG.info("{} loaded on {}", NAME, platform.loader());
 	}
 

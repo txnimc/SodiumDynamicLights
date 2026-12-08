@@ -5,6 +5,8 @@ plugins {
     id("net.fabricmc.fabric-loom-remap") version "1.18.2" apply false
     id("net.neoforged.moddev") version "2.0.147" apply false
     id("net.neoforged.moddev.legacyforge") version "2.0.147" apply false
+    id("dev.kikugie.fletching-table.mixin") version "0.2.0-beta.3" apply false
+    id("dev.kikugie.fletching-table.neoforge") version "0.2.0-beta.3" apply false
 }
 
 // The target the shared src/ currently represents. Switch with `./gradlew "Set active project to <target>"`

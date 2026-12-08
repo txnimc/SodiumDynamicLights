@@ -15,6 +15,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskAction
@@ -33,6 +34,21 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
     val java: Int = McVersions.javaFor(mc)
     val playtest = PlaytestRun(project, modId, mc, loader)
 
+    /**
+     * Comparator, the playtest harness mod (`deps.comparator=<version>` in gradle.properties): present in dev runs
+     * only, from the local Maven repository (`./gradlew publishToMavenLocal` in the comparator project). Null when the
+     * property is not set (and in Comparator itself): then there are no playtests.
+     */
+    val comparator: String? = optional("deps.comparator")?.takeIf { modId != "comparator" }?.let { "ol1v3:comparator-$mc-$loader:$it" }
+
+    /**
+     * The `playtest` source set (src/playtest/java, src/playtest/resources): this mod's own playtest checks. It sees
+     * the mod's code and Comparator's API, is part of runClient / runServer, and is never in the release jar. Null
+     * without [comparator]. Set by [configureCommon].
+     */
+    var playtestSources: SourceSet? = null
+        private set
+
     fun prop(name: String): String = project.property(name) as String
     fun optional(name: String): String? = (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
     /** A comma separated property as a list (empty when it is not set). */
@@ -41,6 +57,99 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
     init {
         // for mod.gradle.kts (the per-mod hook): `val t = extra["target"] as ModTarget`
         project.extensions.extraProperties["target"] = this
+    }
+
+    /**
+     * The package of this mod's mixins (`"package"` in src/main/resources/<mod id>.mixins.json), or null when the mod
+     * has no mixin config or turned the automatic registration off with `mixins.auto=false` in gradle.properties.
+     * The buildscripts hand it to Fletching Table, which fills the config's lists at build time from the classes
+     * annotated with @Mixin that exist on this target: `<package>.client..` goes to "client", the rest to "mixins".
+     * A class Stonecutter comments out on a target is not registered there, so one config serves every target. Keep
+     * a mixin out of the lists (one that a mixin plugin adds itself) with
+     * `@dev.kikugie.fletching_table.mixin.MixinIgnore`.
+     */
+    val mixinPackage: String? = project.rootProject.file("src/main/resources/$modId.mixins.json")
+        .takeIf { it.isFile && optional("mixins.auto") != "false" }
+        ?.let { Regex("\"package\"\\s*:\\s*\"([^\"]+)\"").find(it.readText())?.groupValues?.get(1) }
+
+    /**
+     * The packages whose mixins are client-only: `<mixin package>.client`, or every sub-package named in
+     * `mixins.client` (gradle.properties, comma separated, e.g. `client,net.minecraft.client`; `*` for a client-only
+     * mod: every mixin). A single class
+     * elsewhere is marked with `@dev.kikugie.fletching_table.mixin.MixinEnvironment(type = MixinEnvironment.Env.CLIENT)`.
+     */
+    val mixinClientPackages: Array<String> = list("mixins.client").ifEmpty { listOf("client") }
+        .map { if (it == "*") "$mixinPackage" else "$mixinPackage.$it" }.toTypedArray()
+
+    private val accessWidenerSource: java.io.File? = listOf(project.file("src/main/resources/$modId.accesswidener"),
+        project.rootProject.file("src/main/resources/$modId.accesswidener")).firstOrNull { it.isFile }
+
+    /**
+     * This target's access widener, or null. The mod writes one file, `src/main/resources/<mod id>.accesswidener`, in
+     * Fabric's format with Mojang names (`accessWidener v2 named`); entries only some targets have go between
+     * `#? if <1.21 {` and `#?}` lines (version predicates and loader names, joined with `&&`). This is that file as
+     * this target needs it (build/generated/accesswidener): its own entries, and the namespace Fabric expects here
+     * (26.x has no mappings: `official`). Fabric uses it directly; on NeoForge and Forge it is converted to
+     * META-INF/accesstransformer.cfg. Null when the mod has no access widener or nothing in it is for this target.
+     */
+    val accessWidener: java.io.File? = accessWidenerSource?.let { source ->
+        val namespace = if (mc.startsWith("1.")) "named" else "official"
+        val out = ArrayList<String>()
+        var keep = true
+        var entries = 0
+        for (raw in source.readLines()) {
+            val line = raw.trim()
+            if (line.startsWith("#?")) {
+                val directive = line.removePrefix("#?").trim()
+                keep = when {
+                    directive.startsWith("if ") -> directive.removePrefix("if ").removeSuffix("{").trim().split("&&").all {
+                        val part = it.trim()
+                        if (part in setOf("fabric", "neoforge", "forge")) part == loader else matches(part)
+                    }
+                    directive.startsWith("}") -> true
+                    else -> error("${source.name}: expected '#? if <condition> {' or '#?}', found: $line")
+                }
+            } else if (line.startsWith("accessWidener") || line.startsWith("classTweaker")) {
+                out += line.replace(Regex(" (named|official|intermediary)$"), " $namespace")
+            } else if (keep) {
+                out += raw
+                if (line.isNotEmpty() && !line.startsWith("#")) entries++
+            }
+        }
+        val copy = project.layout.buildDirectory.file("generated/accesswidener/$modId.accesswidener").get().asFile
+        val text = out.joinToString("\n") + "\n"
+        if (entries > 0 && (!copy.isFile || copy.readText() != text)) { copy.parentFile.mkdirs(); copy.writeText(text) }
+        copy.takeIf { entries > 0 }
+    }
+
+    /**
+     * Forge 1.20.1 only: Mojang's official mappings and MCPConfig, for [SrgNames] (access transformers there name
+     * fields and methods by their SRG names).
+     */
+    fun srgMappingFiles(): org.gradle.api.file.FileCollection {
+        val p = project
+        val (mcpConfig, mojang) = when (mc) {
+            "1.20.1" -> "1.20.1-20230612.114412" to "6c48521eed01fe2e8ecdadbd5ae348415f3c47da"
+            else -> error("No SRG mappings known for Minecraft $mc: add them to ModTarget.srgMappingFiles")
+        }
+        p.repositories.exclusiveContent {
+            forRepository {
+                p.repositories.ivy {
+                    name = "MojangMappings"; setUrl("https://piston-data.mojang.com/v1/objects")
+                    patternLayout { artifact("[revision]/[artifact].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup("mojang.mappings") }
+        }
+        p.repositories.exclusiveContent {
+            forRepository { p.repositories.maven { name = "ForgeMcpConfig"; setUrl("https://maven.minecraftforge.net") } }
+            filter { includeModule("de.oceanlabs.mcp", "mcp_config") }
+        }
+        return p.configurations.detachedConfiguration(
+            p.dependencies.create("mojang.mappings:client:$mojang@txt"),
+            p.dependencies.create("de.oceanlabs.mcp:mcp_config:$mcpConfig@zip"),
+        ).apply { isTransitive = false }
     }
 
     /** True where other mods' published jars don't have the names the dev environment uses (Fabric 1.x, Forge). */
@@ -65,7 +174,7 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
      * Other mods for this target's dev runs (`deps.dev_mods` in versions/<target>/gradle.properties: maven coordinates,
      * comma separated, e.g. `maven.modrinth:sodium:mc26.3-0.9.3-fabric`). Empty with `-Pdev.mods=false`.
      */
-    val devMods: List<String> = list("deps.dev_mods")
+    val devMods: List<String> = list("deps.dev_mods") + listOfNotNull(comparator)
     /** The same for mods that only exist on the client (Sodium): in runClient, never in runServer. */
     val clientDevMods: List<String> = list("deps.dev_mods_client")
     val devModsOn: Boolean = project.providers.gradleProperty("dev.mods").orNull != "false"
@@ -80,6 +189,13 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
      * mods go on `modRuntimeOnly`, which ModDevGradle Legacy remaps.
      * To also compile against one, list it in `deps.compile_mods`.
      */
+    /**
+     * The jars run/mods holds for runClient and for runServer (not on Forge, see [configureDevMods]). The playtest
+     * launch files carry them: the runner prepares both sides with one Gradle call and puts the right jars in place
+     * itself before each game.
+     */
+    private val devModJars = mutableMapOf<String, org.gradle.api.file.FileCollection>()
+
     private fun configureDevMods() {
         val p = project
         val modsDir = p.file("run/mods")
@@ -95,6 +211,7 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
             val on = devModsOn && coords.isNotEmpty()
             val jars = p.configurations.detachedConfiguration(*coords.map { p.dependencies.create(it) }.toTypedArray())
                 .apply { isTransitive = false }
+            devModJars[runTask] = if (on) jars else p.files()
             val task = p.tasks.register(taskName) {
                 if (on) inputs.files(jars)
                 inputs.property("on", on)
@@ -203,6 +320,15 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
             val props = metadata()
             inputs.properties(props)
             filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml", "META-INF/neoforge.mods.toml", "pack.mcmeta")) { expand(props) }
+            // the access widener goes in as this target needs it (ModTarget.accessWidener), never as it is written
+            if (accessWidenerSource != null) exclude { it.name == "$modId.accesswidener" && it.file != accessWidener }
+            inputs.property("accessWidener", accessWidener?.readText() ?: "")
+            if (loader == "fabric" && accessWidener != null) {
+                from(accessWidener.parentFile)
+                filesMatching("fabric.mod.json") {
+                    filter { it.replace("\"mixins\":", "\"accessWidener\": \"$modId.accesswidener\", \"mixins\":") }
+                }
+            }
         }
         p.tasks.named("jar", Jar::class.java).configure { from(p.rootProject.file("LICENSE")) }
 
@@ -216,6 +342,12 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
             filter { includeGroup("curse.maven") }
         }
 
+        // Fletching Table's annotation processor and annotations (the plugins are applied by the buildscripts)
+        p.repositories.exclusiveContent {
+            forRepository { p.repositories.maven { name = "KikuGieSnapshots"; setUrl("https://maven.kikugie.dev/snapshots") } }
+            filter { includeGroupByRegex("dev\\.kikugie\\.fletching-table.*") }
+        }
+
         // dev/stubs: compile-time stand-ins for optional mods (stonecutter.gradle.kts compatStubs)
         val stubs = p.rootProject.layout.buildDirectory.dir("compat-stubs")
         p.dependencies.add("compileOnly", p.files(stubs).builtBy(p.rootProject.tasks.named("compatStubs")))
@@ -227,10 +359,13 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
         p.dependencies.add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher")
         p.tasks.withType(Test::class.java).configureEach { useJUnitPlatform() }
 
-        configureRenames()
+        configurePlaytestSources()
+        configureRenames("main")
+        if (playtestSources != null) configureRenames("playtest")
         configureCompileMods()
         configureDevMods()
         configurePublishing()
+        configureLaunchFiles()
     }
 
     /**
@@ -303,21 +438,94 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
         p.tasks.withType(PublishModTask::class.java).configureEach { dependsOn(p.tasks.named("build")) }
     }
 
-    /** Runs dev/renames.json over this target's sources before compiling, if any rule applies to [mc]. */
-    private fun configureRenames() {
+    /**
+     * Creates the `playtest` source set when [comparator] is set: it compiles against the mod (main) and Comparator's
+     * API, and its runtime classpath is the mod's plus its own classes, so a run started from it (the buildscripts do
+     * that for runClient / runServer) has the checks. Comparator itself arrives as a mod, through [devMods]; only its
+     * API package (no Minecraft classes) is compiled against, so its jar needs no remapping here.
+     */
+    /**
+     * `playtestClientLaunch` / `playtestServerLaunch`: everything runClient / runServer would do before starting the
+     * game (compile, dev mods, the loader's own launch files), and then, instead of starting it, the command they would
+     * run, written to build/playtest/<mode>.launch.json. dev/playtest/playtest.py starts the games from those files, so
+     * that one Gradle call prepares every target and several games can run at once.
+     */
+    private fun configureLaunchFiles() {
+        val p = project
+        p.afterEvaluate {
+            for (mode in listOf("client", "server")) {
+                val cap = mode.replaceFirstChar { it.uppercase() }
+                val run = p.tasks.findByName("run$cap") as? org.gradle.api.tasks.JavaExec ?: continue
+                p.tasks.register("playtest${cap}Launch") {
+                    group = "playtest"
+                    description = "Prepares run$cap and writes its launch command to build/playtest/$mode.launch.json"
+                    dependsOn(run.taskDependencies)
+                    dependsOn(run.classpath)
+                    val out = p.layout.buildDirectory.file("playtest/$mode.launch.json")
+                    outputs.file(out)
+                    outputs.upToDateWhen { false }
+                    doLast {
+                        // ModDevGradle only hands its classpath and environment to the task when it runs
+                        fun late(getter: String): Any? = run.javaClass.methods.firstOrNull { it.name == getter && it.parameterCount == 0 }?.invoke(run)
+                        val lateClasspath = (late("getClasspathProvider") as? org.gradle.api.file.FileCollection)?.files.orEmpty()
+                        val lateEnvironment = (late("getEnvironmentProperty") as? org.gradle.api.provider.MapProperty<*, *>)?.get().orEmpty()
+                        val inherited = System.getenv()
+                        val environment = run.environment.mapValues { it.value.toString() }.filter { inherited[it.key] != it.value } +
+                            lateEnvironment.map { it.key.toString() to it.value.toString() }
+                        val launch = mapOf(
+                            "java" to (run.javaLauncher.orNull?.executablePath?.asFile?.absolutePath ?: run.executable),
+                            "jvmArgs" to run.allJvmArgs,
+                            "classpath" to (run.classpath.files + lateClasspath).map { it.absolutePath },
+                            "mainClass" to run.mainClass.get(),
+                            "args" to (run.args.orEmpty() + run.argumentProviders.flatMap { it.asArguments() }),
+                            "workingDir" to p.file("run").absolutePath,
+                            "environment" to environment,
+                            // the dev mods of this side, for run/mods (absent: they are on the classpath, or there are none)
+                            "mods" to devModJars["run$cap"]?.files?.map { it.absolutePath },
+                        )
+                        out.get().asFile.apply { parentFile.mkdirs() }.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(launch)))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun configurePlaytestSources() {
+        val coordinate = comparator ?: return
+        val p = project
+        p.repositories.exclusiveContent {
+            forRepository { p.repositories.mavenLocal() }
+            filter { includeGroup("ol1v3") }
+        }
+        val sourceSets = p.extensions.getByType(SourceSetContainer::class.java)
+        val main = sourceSets.getByName("main")
+        val playtest = sourceSets.create("playtest")
+        val configurations = p.configurations
+        configurations.getByName(playtest.compileClasspathConfigurationName).extendsFrom(configurations.getByName(main.compileClasspathConfigurationName))
+        configurations.getByName(playtest.runtimeClasspathConfigurationName).extendsFrom(configurations.getByName(main.runtimeClasspathConfigurationName))
+        p.dependencies.add(playtest.implementationConfigurationName, main.output)
+        p.dependencies.add(playtest.compileOnlyConfigurationName, p.dependencies.create(coordinate).also {
+            (it as org.gradle.api.artifacts.ModuleDependency).isTransitive = false
+        })
+        playtestSources = playtest
+    }
+
+    /** Runs dev/renames.json over one source set of this target before compiling, if any rule applies to [mc]. */
+    private fun configureRenames(sourceSet: String) {
         val p = project
         val rulesFile = p.rootProject.file("dev/renames.json")
         if (!rulesFile.isFile || Renames.parse(rulesFile.readText()).none { it.appliesTo(mc) }) return
-        val main = p.extensions.getByType(SourceSetContainer::class.java).getByName("main")
-        val renames = p.tasks.register("applyRenames", ApplyRenames::class.java) {
+        val main = p.extensions.getByType(SourceSetContainer::class.java).getByName(sourceSet)
+        val suffix = if (sourceSet == "main") "" else sourceSet.replaceFirstChar { it.uppercase() }
+        val renames = p.tasks.register("applyRenames$suffix", ApplyRenames::class.java) {
             // lazily: Stonecutter adds its generated source directory after the buildscript is evaluated
             sourceDirs.from(p.provider { main.java.srcDirs })
-            dependsOn(p.tasks.matching { it.name == "stonecutterGenerate" })
+            dependsOn(p.tasks.matching { it.name == "stonecutterGenerate$suffix" })
             rules.set(rulesFile)
             mcVersion.set(mc)
-            outputDir.set(p.layout.buildDirectory.dir("generated/renamed/main/java"))
+            outputDir.set(p.layout.buildDirectory.dir("generated/renamed/$sourceSet/java"))
         }
-        p.tasks.named("compileJava", JavaCompile::class.java).configure {
+        p.tasks.named(main.compileJavaTaskName, JavaCompile::class.java).configure {
             dependsOn(renames)
             setSource(renames.flatMap { it.outputDir })
         }
@@ -342,11 +550,15 @@ fun latestChangelog(file: java.io.File): String {
  * system properties. Nothing is added unless a playtest property is set, so a plain `runClient` is unchanged.
  *
  * -Pplaytest.world=<name>    client: --quickPlaySingleplayer <name>; server: --universe saves --world <name>
- * -Pplaytest.out=<dir>       turns the in-game director on (results.json and screenshots go there)
+ * -Pplaytest.out=<dir>       turns Comparator's in-game director on (results.json and screenshots go there)
  * -Pplaytest.script=<file>   the playtest script the director runs (dev/playtest/client/<name>.txt)
  * -Pplaytest.pidfile=<file>  the game writes its process id there, so the runner can stop a hung game
  * -Pplaytest.audit=1         force-load every mixin target once in game, to surface mixins that cannot apply
- * -Pplaytest.show=1          client: keep the game window on screen (the director hides it otherwise)
+ * -Pplaytest.hide=1          client: take the game window off the screen (otherwise it is shown without focus)
+ * -Pplaytest.mouse=1         client: let the game capture the mouse cursor (otherwise it never does in a playtest)
+ *
+ * gradle.properties `playtest.checks=<class>,<class>` names the mod's check classes in src/playtest/java (default:
+ * `<mod.group>.playtest.Checks`).
  * -Pplaytest.username=<name> the offline player name (default PlaytestBot)
  */
 class PlaytestRun(private val project: Project, private val modId: String, private val mc: String, private val loader: String) {
@@ -358,14 +570,17 @@ class PlaytestRun(private val project: Project, private val modId: String, priva
 
     val systemProperties: Map<String, String> = buildMap {
         prop("out")?.let {
-            put("$modId.playtest", it)
-            put("$modId.playtest.mc", mc)
-            put("$modId.playtest.loader", loader)
+            put("comparator.playtest", it)
+            put("comparator.playtest.mc", mc)
+            put("comparator.playtest.loader", loader)
+            put("comparator.playtest.mod", modId)
+            put("comparator.playtest.checks", prop("checks") ?: "${project.property("mod.group")}.playtest.Checks")
         }
-        prop("script")?.let { put("$modId.playtest.script", it) }
-        prop("pidfile")?.let { put("$modId.playtest.pidfile", it) }
-        prop("audit")?.let { put("$modId.playtest.audit", it) }
-        prop("show")?.let { put("$modId.playtest.show", it) }
+        prop("script")?.let { put("comparator.playtest.script", it) }
+        prop("pidfile")?.let { put("comparator.playtest.pidfile", it) }
+        prop("audit")?.let { put("comparator.playtest.audit", it) }
+        prop("hide")?.let { put("comparator.playtest.hide", it) }
+        prop("mouse")?.let { put("comparator.playtest.mouse", it) }
     }
 
     val clientArgs: List<String> = buildList {
