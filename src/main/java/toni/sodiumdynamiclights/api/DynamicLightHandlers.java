@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.jetbrains.annotations.Nullable;
@@ -153,7 +154,8 @@ public final class DynamicLightHandlers {
 	 */
 	@SuppressWarnings("unchecked")
 	public static <T extends Entity> int getLuminanceFrom(T entity) {
-		if (!SodiumDynamicLights.get().config.getEntitiesLightSource().get())
+		// players count like held items, not like other entities: what lights them up is something another mod lets them wear
+		if (!(entity instanceof Player) && !SodiumDynamicLights.get().config.getEntitiesLightSource().get())
 			return 0;
 		if (entity == Minecraft.getInstance().player && !SodiumDynamicLights.get().config.getSelfLightSource().get())
 			return 0;

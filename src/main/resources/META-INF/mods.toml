@@ -14,6 +14,14 @@ description = '''${description}'''
 # A client-only or server-only mod doesn't have to match the other side's version
 displayTest = "IGNORE_ALL_VERSION"
 
+# The id of the 1.x releases, for mods that look for it (platform/forge/LegacyIdEntry)
+[[mods]]
+modId = "sodiumdynamiclights"
+version = "${version}"
+displayName = "${name} (old id)"
+description = "Lets mods made for the 1.x releases find ${name}."
+displayTest = "IGNORE_ALL_VERSION"
+
 [[dependencies.${id}]]
 modId = "minecraft"
 mandatory = true

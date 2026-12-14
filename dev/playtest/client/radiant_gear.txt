@@ -1,0 +1,18 @@
+# Radiant Gear (Forge 1.20.1) finds this mod by its 1.x id and registers its Curios lights through the 1.x API package.
+# Not in a tier: add maven.modrinth:radiant-gear:2.2.0+1.20.1 and maven.modrinth:curios:5.14.1+1.20.1 to the target's
+# deps.dev_mods_client for the run, and take them out again. The slot is in src/playtest/resources/data.
+
+cmd gamemode creative @a
+cmd time set 18000
+cmd item replace entity @a weapon.mainhand with minecraft:air
+wait 40
+java mod_loaded
+java light_max 0
+cmd curios replace playtest 0 @p with minecraft:lantern
+wait 30
+java light_min 10
+shot lantern_worn
+cmd curios clear @p
+wait 30
+java light_max 0
+logged director_ran /\[playtest\] finished/
