@@ -60,4 +60,18 @@ java set_mode REALTIME
 wait 20
 java light_min 10
 
+# under water a torch goes out (water-sensitive), a lantern keeps shining
+cmd fill 20 -61 -3 26 -55 3 minecraft:glass
+cmd fill 21 -60 -2 25 -56 2 minecraft:water
+cmd tp @a 23.5 -60 0.5 -90 20
+cmd item replace entity @a weapon.mainhand with minecraft:torch
+wait 40
+java light_max 0
+shot 5_torch_underwater
+cmd item replace entity @a weapon.mainhand with minecraft:lantern
+wait 30
+java light_min 10
+cmd fill 20 -61 -3 26 -55 3 minecraft:air
+cmd tp @a 0.5 -60 0.5 -90 20
+
 logged director_ran /\[playtest\] finished/

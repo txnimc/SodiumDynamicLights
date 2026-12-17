@@ -65,6 +65,11 @@ public class SodiumDynamicLights {
 	public final DynamicLightsConfig config = new DynamicLightsConfig();
 	private final Set<DynamicLightSource> dynamicLightSources = new HashSet<>();
 	private final ReentrantReadWriteLock lightSourcesLock = new ReentrantReadWriteLock();
+	/**
+	 * The light sources as an array, replaced whenever the set changes. Read without a lock by the light lookups, which
+	 * Sodium's meshing threads call for every vertex: taking the lock there made chunk rebuilds stutter.
+	 */
+	private volatile DynamicLightSource[] lightSourcesSnapshot = new DynamicLightSource[0];
 	private long lastUpdate = System.currentTimeMillis();
 	private int lastUpdateCount = 0;
 
@@ -95,7 +100,7 @@ public class SodiumDynamicLights {
 	/** The light color vanilla worked out for a position, with the dynamic light added (mixin LightCoordsMixin). */
 	public static void onGetLightColor(net.minecraft.world.level.BlockGetter level, BlockPos pos, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> cir) {
 		var mod = INSTANCE;
-		if (mod == null || !mod.config.getDynamicLightsMode().isEnabled()) return;
+		if (mod == null || !mod.config.getDynamicLightsMode().isEnabled() || mod.lightSourcesSnapshot.length == 0) return;
 		//? if >=1.21.2 {
 		boolean solid = level.getBlockState(pos).isSolidRender();
 		//?} else {
@@ -200,11 +205,9 @@ public class SodiumDynamicLights {
 	 */
 	public double getDynamicLightLevel(@NotNull BlockPos pos) {
 		double result = 0;
-		this.lightSourcesLock.readLock().lock();
-		for (var lightSource : this.dynamicLightSources) {
+		for (var lightSource : this.lightSourcesSnapshot) {
 			result = maxDynamicLightLevel(pos, lightSource, result);
 		}
-		this.lightSourcesLock.readLock().unlock();
 
 		return Math.clamp(result, 0, 15);
 	}
@@ -253,6 +256,7 @@ public class SodiumDynamicLights {
 			return;
 		this.lightSourcesLock.writeLock().lock();
 		this.dynamicLightSources.add(lightSource);
+		this.lightSourcesSnapshot = this.dynamicLightSources.toArray(new DynamicLightSource[0]);
 		this.lightSourcesLock.writeLock().unlock();
 	}
 
@@ -307,6 +311,7 @@ public class SodiumDynamicLights {
 			}
 		}
 
+		this.lightSourcesSnapshot = this.dynamicLightSources.toArray(new DynamicLightSource[0]);
 		this.lightSourcesLock.writeLock().unlock();
 	}
 
@@ -326,6 +331,7 @@ public class SodiumDynamicLights {
 			it.sodium_dynamic_lights$scheduleTrackedChunksRebuild(Minecraft.getInstance().levelRenderer);
 		}
 
+		this.lightSourcesSnapshot = this.dynamicLightSources.toArray(new DynamicLightSource[0]);
 		this.lightSourcesLock.writeLock().unlock();
 	}
 
@@ -350,6 +356,7 @@ public class SodiumDynamicLights {
 			}
 		}
 
+		this.lightSourcesSnapshot = this.dynamicLightSources.toArray(new DynamicLightSource[0]);
 		this.lightSourcesLock.writeLock().unlock();
 	}
 

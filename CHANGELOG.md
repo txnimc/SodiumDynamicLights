@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+- Smoother chunk rebuilds while carrying a light, especially on the surface
+- No light lookups at all while nothing gives off dynamic light
+
 ## 2.0.1
 
 - Fix Radiant Gear and Colorful Lighting on Forge 1.20.1
