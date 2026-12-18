@@ -2,6 +2,7 @@
 
 ## 2.0.2
 
+- Updated to 26.4.1
 - Smoother chunk rebuilds while carrying a light, especially on the surface
 - No light lookups at all while nothing gives off dynamic light
 

@@ -12,7 +12,7 @@ plugins {
 // The target the shared src/ currently represents. Switch with `./gradlew "Set active project to <target>"`
 // (or the Stonecutter IDE buttons); always switch back before committing.
 // mod:begin active
-stonecutter active "26.4-fabric"
+stonecutter active "26.4.1-fabric"
 // mod:end active
 
 stonecutter parameters {
