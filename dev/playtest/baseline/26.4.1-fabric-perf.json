@@ -1,0 +1,165 @@
+{
+ "version": "2.0.2",
+ "machine": "AMD64 Family 25 Model 33 Stepping 0, AuthenticAMD, 16 threads",
+ "runs": 4,
+ "size": {
+  "off": "1280x720",
+  "torch": "1280x720"
+ },
+ "windows": {
+  "off": {
+   "fps": {
+    "middle": 1781.6553,
+    "low": 1555.6662,
+    "high": 1794.5231
+   },
+   "frame_avg": {
+    "middle": 0.6036,
+    "low": 0.5572,
+    "high": 0.6428
+   },
+   "frame_p50": {
+    "middle": 0.5307,
+    "low": 0.4865,
+    "high": 0.5532
+   },
+   "frame_p95": {
+    "middle": 0.9317,
+    "low": 0.7997,
+    "high": 1.0306
+   },
+   "frame_p99": {
+    "middle": 1.6465,
+    "low": 1.5872,
+    "high": 1.9762
+   },
+   "frame_max": {
+    "middle": 13.4531,
+    "low": 10.5448,
+    "high": 18.873
+   },
+   "tick_avg": {
+    "middle": 1.2682,
+    "low": 1.1523,
+    "high": 1.4327
+   },
+   "tick_p95": {
+    "middle": 1.8293,
+    "low": 1.5585,
+    "high": 2.0143
+   },
+   "tick_max": {
+    "middle": 6.2416,
+    "low": 4.798,
+    "high": 7.2944
+   },
+   "alloc_frame": {
+    "middle": 46.4585,
+    "low": 42.5456,
+    "high": 47.5067
+   },
+   "alloc_tick": {
+    "middle": 273.8245,
+    "low": 204.1409,
+    "high": 380.3127
+   },
+   "gc_count": {
+    "middle": 10.0,
+    "low": 8.0,
+    "high": 10.0
+   },
+   "gc_ms": {
+    "middle": 36.0,
+    "low": 30.0,
+    "high": 40.0
+   },
+   "mod_frame": {
+    "middle": 0.0,
+    "low": 0.0,
+    "high": 0.0005
+   },
+   "mod_share": {
+    "middle": 0.0,
+    "low": 0.0,
+    "high": 0.09
+   }
+  },
+  "torch": {
+   "fps": {
+    "middle": 1735.8029,
+    "low": 1600.7501,
+    "high": 1786.2046
+   },
+   "frame_avg": {
+    "middle": 0.6071,
+    "low": 0.5598,
+    "high": 0.6246
+   },
+   "frame_p50": {
+    "middle": 0.517,
+    "low": 0.4864,
+    "high": 0.5451
+   },
+   "frame_p95": {
+    "middle": 0.9529,
+    "low": 0.8109,
+    "high": 1.0055
+   },
+   "frame_p99": {
+    "middle": 1.8101,
+    "low": 1.6427,
+    "high": 1.8642
+   },
+   "frame_max": {
+    "middle": 13.0466,
+    "low": 9.0285,
+    "high": 14.3891
+   },
+   "tick_avg": {
+    "middle": 1.1701,
+    "low": 1.059,
+    "high": 1.1728
+   },
+   "tick_p95": {
+    "middle": 1.5686,
+    "low": 1.5172,
+    "high": 1.8639
+   },
+   "tick_max": {
+    "middle": 5.9133,
+    "low": 3.7811,
+    "high": 11.1136
+   },
+   "alloc_frame": {
+    "middle": 45.7384,
+    "low": 42.5767,
+    "high": 46.342
+   },
+   "alloc_tick": {
+    "middle": 259.3995,
+    "low": 196.4797,
+    "high": 321.2912
+   },
+   "gc_count": {
+    "middle": 10.0,
+    "low": 7.0,
+    "high": 11.0
+   },
+   "gc_ms": {
+    "middle": 35.0,
+    "low": 30.0,
+    "high": 43.0
+   },
+   "mod_frame": {
+    "middle": 0.0015,
+    "low": 0.0005,
+    "high": 0.0016
+   },
+   "mod_share": {
+    "middle": 0.27,
+    "low": 0.09,
+    "high": 0.27
+   }
+  }
+ }
+}

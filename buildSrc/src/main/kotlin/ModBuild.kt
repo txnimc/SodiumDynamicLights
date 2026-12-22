@@ -176,7 +176,15 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
      */
     val devMods: List<String> = list("deps.dev_mods") + listOfNotNull(comparator)
     /** The same for mods that only exist on the client (Sodium): in runClient, never in runServer. */
-    val clientDevMods: List<String> = list("deps.dev_mods_client")
+    val clientDevMods: List<String> = list("deps.dev_mods_client").let { own ->
+        // what a playtest asks for on top (-Pplaytest.spark=1, -Pplaytest.sodium=1), unless the mod lists its own version
+        fun slug(coordinate: String) = coordinate.split(":").getOrNull(1)
+        val listed = (own + devMods).mapNotNull { slug(it) }.toSet()
+        fun asked(name: String) = project.providers.gradleProperty("playtest.$name").orNull == "1"
+        val extra = (if (asked("spark")) PlaytestMods.spark(mc, loader) else emptyList()) +
+            (if (asked("sodium")) PlaytestMods.sodium(mc, loader) else emptyList())
+        own + extra.filter { slug(it) !in listed }
+    }
     val devModsOn: Boolean = project.providers.gradleProperty("dev.mods").orNull != "false"
 
     /**
@@ -482,6 +490,10 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
                             "environment" to environment,
                             // the dev mods of this side, for run/mods (absent: they are on the classpath, or there are none)
                             "mods" to devModJars["run$cap"]?.files?.map { it.absolutePath },
+                            // what this mod compiles to: a game that stays open is told what changed in there
+                            "outputs" to listOfNotNull(p.extensions.getByType(SourceSetContainer::class.java).getByName("main"), playtestSources)
+                                .flatMap { it.output.classesDirs.files + listOfNotNull(it.output.resourcesDir) }.map { it.absolutePath },
+                            "modPackage" to prop("mod.group"),
                         )
                         out.get().asFile.apply { parentFile.mkdirs() }.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(launch)))
                     }
@@ -534,6 +546,40 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
 
 private val LOADER_NAMES = mapOf("fabric" to "Fabric", "neoforge" to "NeoForge", "forge" to "Forge")
 
+/**
+ * Mods a playtest can ask for: the Spark profiler for scripts with performance windows, and Sodium with Iris (Embeddium
+ * with Oculus on Forge 1.20.1) for `playtest.py --sodium` and `--shader-pack`. In that run only, from Modrinth's maven;
+ * never a dependency of the mod. A target missing here runs without them, and playtest.py says so.
+ */
+object PlaytestMods {
+    private val spark = mapOf(
+        "1.20.1-fabric" to "1.10.53-fabric", "1.20.1-forge" to "1.10.53-forge",
+        "1.21.1-fabric" to "1.10.109-fabric", "1.21.1-neoforge" to "1.10.124-neoforge",
+        "26.1.2-fabric" to "1.10.199-fabric", "26.1.2-neoforge" to "1.10.199-neoforge",
+        // made for 26.4, there is none for 26.4.1
+        "26.4.1-fabric" to "1.10.201-fabric", "26.4.1-neoforge" to "1.10.201-neoforge",
+    )
+    // Spark needs Fabric API on Fabric (a mod that lists its own version in deps.dev_mods keeps that one)
+    private val fabricApi = mapOf("1.20.1" to "0.92.13+1.20.1", "1.21.1" to "0.116.19+1.21.1", "26.1.2" to "0.155.5+26.1.2", "26.4.1" to "0.169.5+26.4.1")
+    private val sodium = mapOf(
+        "1.20.1-fabric" to listOf("sodium:mc1.20.1-0.5.13-fabric", "iris:1.7.6+1.20.1"),
+        "1.20.1-forge" to listOf("embeddium:0.3.31+mc1.20.1", "oculus:1.20.1-1.8.0"),
+        "1.21.1-fabric" to listOf("sodium:mc1.21.1-0.6.13-fabric", "iris:1.8.8+1.21.1-fabric"),
+        "1.21.1-neoforge" to listOf("sodium:mc1.21.1-0.6.13-neoforge", "iris:1.8.8+1.21.1-neoforge"),
+        "26.1.2-fabric" to listOf("sodium:mc26.1.2-0.9.2-fabric", "iris:1.11.4+26.1-fabric"),
+        "26.1.2-neoforge" to listOf("sodium:mc26.1.2-0.9.2-neoforge", "iris:1.11.4+26.1-neoforge"),
+        "26.4.1-fabric" to listOf("sodium:mc26.4-0.9.4-fabric", "iris:1.12.5+26.4.1-fabric"),
+        "26.4.1-neoforge" to listOf("sodium:mc26.4-0.9.4-neoforge", "iris:1.12.5+26.4.1-neoforge"),
+    )
+
+    fun spark(mc: String, loader: String): List<String> {
+        val version = spark["$mc-$loader"] ?: return emptyList()
+        val api = if (loader == "fabric") fabricApi[mc]?.let { "maven.modrinth:fabric-api:$it" } else null
+        return listOfNotNull("maven.modrinth:spark:$version", api)
+    }
+    fun sodium(mc: String, loader: String): List<String> = sodium["$mc-$loader"].orEmpty().map { "maven.modrinth:$it" }
+}
+
 /** The newest entry of a CHANGELOG.md: the lines under its first `## ` heading, up to the next one. */
 fun latestChangelog(file: java.io.File): String {
     if (!file.isFile) return ""
@@ -556,6 +602,8 @@ fun latestChangelog(file: java.io.File): String {
  * -Pplaytest.audit=1         force-load every mixin target once in game, to surface mixins that cannot apply
  * -Pplaytest.hide=1          client: take the game window off the screen (otherwise it is shown without focus)
  * -Pplaytest.mouse=1         client: let the game capture the mouse cursor (otherwise it never does in a playtest)
+ * -Pplaytest.spark=1         client: with the Spark profiler ([PlaytestMods]); playtest.py sets it for scripts with `perf` steps
+ * -Pplaytest.sodium=1        client: with Sodium and Iris ([PlaytestMods]; playtest.py --sodium, --shader-pack)
  *
  * gradle.properties `playtest.checks=<class>,<class>` names the mod's check classes in src/playtest/java (default:
  * `<mod.group>.playtest.Checks`).

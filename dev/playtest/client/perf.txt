@@ -1,0 +1,48 @@
+# What dynamic lights cost while the light moves: walking at night with a torch, lights off and on.
+
+until chunks
+hud off
+cmd time set 18000
+cmd weather clear
+[>=1.21.11] cmd gamerule advance_time false
+[<1.21.11] cmd gamerule doDaylightCycle false
+[>=1.21.11] cmd gamerule spawn_mobs false
+[<1.21.11] cmd gamerule doMobSpawning false
+cmd gamemode creative @a
+cmd tp @a 0.5 -60 0.5 -90 20
+cmd item replace entity @a weapon.mainhand with minecraft:torch
+until still
+until chunks
+java set_mode REALTIME
+until calm
+perf start warmup
+hold forward 200
+wait 200
+perf stop
+cmd tp @a 0.5 -60 0.5 -90 20
+until still
+java set_mode OFF
+wait 40
+java light_max 0
+until calm
+perf start off
+hold forward 200
+wait 200
+perf stop
+
+cmd tp @a 0.5 -60 0.5 -90 20
+until still
+until chunks
+java set_mode REALTIME
+wait 40
+java light_min 10
+until calm
+perf start torch
+hold forward 200
+wait 200
+perf stop
+cmd item replace entity @a weapon.mainhand with minecraft:air
+cmd tp @a 0.5 -60 0.5 -90 20
+
+# limits, well clear of what a Ryzen 7 5800X with a Radeon 7800 XT needs
+compare torch off frame_avg <= 40%
