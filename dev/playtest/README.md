@@ -74,6 +74,14 @@ loader's early loading window is switched off for these runs (`earlyWindowContro
 matrix) keeps the window off the screen; `--mouse` lets the game capture the cursor again, to play along in a run.
 Screenshots come from the game's own framebuffer either way.
 
+**ModernFix and Ksyxis are in every dev run** (client, server, performance, live), for faster starts: they come along
+with Comparator 0.3.1 and newer, with their default settings and nothing to set up. They are never in a release jar or a
+mod's metadata. Neither needs Fabric API. What to know when a test acts oddly: Ksyxis keeps the world's spawn chunks from
+staying loaded, so a chunk without a player near is only there after `cmd forceload add <x> <z>`, and ModernFix changes
+how models, resources and data load.
+In a live game on Forge 1.20.1, a texture or other file that is new since the game started may not be found after
+`live reload` (changed files are): use `live reload --restart` there.
+
 Game runs load the other mods a target lists in `deps.dev_mods`; `--no-dev-mods` (server,
 client, matrix) runs without them and writes to `out/<target>-<mode>-<script>-nodevmods/`.
 
