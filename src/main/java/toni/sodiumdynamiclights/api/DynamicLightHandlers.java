@@ -50,16 +50,20 @@ public final class DynamicLightHandlers {
 			var world = entity.level();
 			return SodiumDynamicLights.getLuminanceFromItemStack(entity.getItem(), !world.getFluidState(entity.blockPosition()).isEmpty());
 		});
+		//? if >=1.17 {
 		registerDynamicLightHandler(EntityTypes.GLOW_ITEM_FRAME, entity -> {
 			var world = entity.level();
 			return Math.max(14, SodiumDynamicLights.getLuminanceFromItemStack(entity.getItem(),
 					!world.getFluidState(entity.blockPosition()).isEmpty()));
 		});
+		//?}
 		registerDynamicLightHandler(EntityTypes.MAGMA_CUBE, entity -> (entity.squish > 0.6) ? 11 : 8);
 		registerDynamicLightHandler(EntityTypes.SPECTRAL_ARROW, entity -> 8);
+		//? if >=1.17 {
 		registerDynamicLightHandler(EntityTypes.GLOW_SQUID,
 				entity -> (int) Mth.clampedLerp(0.f, 12.f, 1.f - entity.getDarkTicksRemaining() / 10.f)
 		);
+		//?}
 	}
 
 	/**

@@ -20,12 +20,12 @@ public interface SodiumDynamicLightHandler {
 	// catastrophically.
 	ThreadLocal<BlockPos.MutableBlockPos> POS = ThreadLocal.withInitial(BlockPos.MutableBlockPos::new);
 
-	static int getLightmap(BlockPos pos, int word, int lightmap) {
+	static int getLightmap(BlockPos pos, long word, int lightmap) {
 		if (!SodiumDynamicLights.get().config.getDynamicLightsMode().isEnabled())
 			return lightmap;
 
 		// Equivalent to world.getBlockState(pos).isOpaqueFullCube(world, pos)
-		if (/*LightDataAccess.unpackFO(word)*/ (word >>> 30 & 1) != 0)
+		if (/*LightDataAccess.unpackFO(word)*/ (word >>> 57 & 1) != 0)
 			return lightmap;
 
 		double dynamic = SodiumDynamicLights.get().getDynamicLightLevel(pos);

@@ -48,8 +48,18 @@ public final class ItemLightSources {
 		ITEM_LIGHT_SOURCES.clear();
 		DataItemLights.clear();
 
+		//? if >=1.19 {
 		resourceManager.listResources("dynamiclights/item", path -> path.getPath().endsWith(".json"))
 				.forEach(ItemLightSources::load);
+		//?} else {
+		/*for (var id : resourceManager.listResources("dynamiclights/item", name -> name.endsWith(".json"))) {
+			try (var resource = resourceManager.getResource(id)) {
+				load(id, resource);
+			} catch (IOException e) {
+				SodiumDynamicLights.LOG.warn("Failed to load item light source \"{}\": {}", id, e.toString());
+			}
+		}
+		*///?}
 
 		ITEM_LIGHT_SOURCES.putAll(STATIC_ITEM_LIGHT_SOURCES);
 	}

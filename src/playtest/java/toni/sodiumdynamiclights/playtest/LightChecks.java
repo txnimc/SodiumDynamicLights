@@ -78,6 +78,45 @@ public final class LightChecks {
             return ol1v3.comparator.api.Checks.result(((lightmap & 0xFFFF) >> 4) >= 10, "block light in the lightmap " + ((lightmap & 0xFFFF) >> 4));
         });
 
+        // java smooth_lighting false  -> Minecraft's smooth lighting setting: Sodium lights flat faces in another place
+        ol1v3.comparator.api.Checks.registerWithArgument("smooth_lighting", arg -> {
+            var mc = Minecraft.getInstance();
+            var status = Boolean.parseBoolean(arg.trim()) ? net.minecraft.client.AmbientOcclusionStatus.MAX : net.minecraft.client.AmbientOcclusionStatus.OFF;
+            //? if >=1.19 {
+            mc.options.ambientOcclusion().set(status);
+            //?} else {
+            /*mc.options.ambientOcclusion = status;
+            *///?}
+            //? if <1.17 {
+            /*// Sodium and Embeddium have a setting of their own here, which replaces Minecraft's
+            if (toni.sodiumdynamiclights.platform.Platform.get().isModLoaded("sodium") || toni.sodiumdynamiclights.platform.Platform.get().isModLoaded("embeddium")) {
+                try {
+                    Object options = Class.forName("me.jellysquid.mods.sodium.client.SodiumClientMod").getMethod("options").invoke(null);
+                    Object quality = options.getClass().getField("quality").get(options);
+                    var field = quality.getClass().getField("smoothLighting");
+                    field.set(quality, field.getType().getEnumConstants()[status == net.minecraft.client.AmbientOcclusionStatus.OFF ? 2 : 0]);
+                } catch (ReflectiveOperationException e) {
+                    return ol1v3.comparator.api.Checks.result(false, e.toString());
+                }
+            }
+            *///?}
+            mc.levelRenderer.allChanged();
+            return ol1v3.comparator.api.Checks.result(true, "smooth lighting " + status);
+        });
+
+        // java entity_lights true  -> the setting for lights of entities other than players
+        ol1v3.comparator.api.Checks.registerWithArgument("entity_lights", arg -> {
+            DynamicLightsConfig.ENTITIES_LIGHT_SOURCE.set(Boolean.parseBoolean(arg.trim()));
+            return ol1v3.comparator.api.Checks.result(true, "entity lights " + DynamicLightsConfig.ENTITIES_LIGHT_SOURCE.get());
+        });
+
+        // java beacon_light 12  -> gives beacons a light, as another mod would: no block entity has one by itself
+        ol1v3.comparator.api.Checks.registerWithArgument("beacon_light", arg -> {
+            int light = Integer.parseInt(arg.trim());
+            toni.sodiumdynamiclights.api.DynamicLightHandlers.registerDynamicLightHandler(net.minecraft.world.level.block.entity.BlockEntityType.BEACON, beacon -> light);
+            return ol1v3.comparator.api.Checks.result(true, "beacons light " + light);
+        });
+
         // java config_is mode=REALTIME  -> a setting's value
         ol1v3.comparator.api.Checks.registerWithArgument("config_is", arg -> {
             String state = "mode=" + DynamicLightsConfig.DYNAMIC_LIGHTS_MODE.get() + " self=" + DynamicLightsConfig.SELF_LIGHT_SOURCE.get()

@@ -54,14 +54,29 @@ public abstract class EntityMixin implements DynamicLightSource {
 	@Shadow
 	public abstract EntityType<?> getType();
 
+	//? if >=1.17 {
 	@Shadow
 	public abstract BlockPos getOnPos();
+	//?} else {
+	/*@Shadow
+	protected abstract BlockPos getOnPos();
+	*///?}
 
+	//? if >=1.17 {
 	@Shadow
 	public abstract boolean isRemoved();
+	//?} else {
+	/*@Shadow
+	public boolean removed;
+	*///?}
 
+	//? if >=1.17 {
 	@Shadow
 	public abstract ChunkPos chunkPosition();
+	//?} else {
+	/*@Shadow
+	public abstract BlockPos blockPosition();
+	*///?}
 
 	@Unique
 	protected int sodium_dynamic_lights$luminance = 0;
@@ -94,7 +109,11 @@ public abstract class EntityMixin implements DynamicLightSource {
 		}
 	}
 
+	//? if >=1.17 {
 	@Inject(method = "remove", at = @At("TAIL"))
+	//?} else {
+	/*@Inject(method = "remove()V", at = @At("TAIL"))
+	*///?}
 	public void onRemove(CallbackInfo ci) {
 		if (this.level.isClientSide())
 			this.sdl$setDynamicLightEnabled(false);
@@ -174,8 +193,12 @@ public abstract class EntityMixin implements DynamicLightSource {
 			var newPos = new LongOpenHashSet();
 
 			if (luminance > 0) {
+				//? if >=1.17 {
 				var entityChunkPos = this.chunkPosition();
-				var chunkPos = new BlockPos.MutableBlockPos(entityChunkPos.x(), SectionPos.blockToSectionCoord(this.getEyeY()), entityChunkPos.z());
+				//?} else {
+				/*var entityChunkPos = new ChunkPos(this.blockPosition());
+				*///?}
+				var chunkPos = new BlockPos.MutableBlockPos(entityChunkPos.x(), SectionPos.blockToSectionCoord(Mth.floor(this.getEyeY())), entityChunkPos.z());
 
 				SodiumDynamicLights.scheduleChunkRebuild(renderer, chunkPos);
 				SodiumDynamicLights.updateTrackedChunks(chunkPos, this.sodium_dynamic_lights$trackedLitChunkPos, newPos);

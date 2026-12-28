@@ -159,7 +159,12 @@ public class SodiumDynamicLights {
 	 * @return the modified lightmap coordinates
 	 */
 	public int getLightmapWithDynamicLight(@NotNull Entity entity, int lightmap) {
-		int posLightLevel = (int) this.getDynamicLightLevel(entity.getOnPos());
+		//? if >=1.17 {
+		BlockPos onPos = entity.getOnPos();
+		//?} else {
+		/*BlockPos onPos = BlockPos.containing(entity.getX(), entity.getY() - 0.2, entity.getZ()); // getOnPos is not public here
+		*///?}
+		int posLightLevel = (int) this.getDynamicLightLevel(onPos);
 		int entityLuminance = ((DynamicLightSource) entity).sdl$getLuminance();
 
 		return this.getLightmapWithDynamicLight(Math.max(posLightLevel, entityLuminance), lightmap);

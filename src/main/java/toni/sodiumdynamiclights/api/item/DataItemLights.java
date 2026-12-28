@@ -6,7 +6,11 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+//? if >=1.18.2 {
 import net.minecraft.tags.TagKey;
+//?} else {
+/*import net.minecraft.tags.ItemTags;
+*///?}
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -50,8 +54,24 @@ public final class DataItemLights {
 		}
 	}
 
+	//? if >=1.18.2 {
 	private record TagRule(TagKey<Item> tag, Rule rule) {
+		TagRule(Identifier tagId, Rule rule) {
+			this(TagKey.create(Registries.ITEM, tagId), rule);
+		}
+
+		boolean matches(ItemStack stack) {
+			return stack.is(this.tag);
+		}
 	}
+	//?} else {
+	/*private record TagRule(Identifier tag, Rule rule) {
+		// looked up every time: the server sends the tags after the files were read, and again after a /reload
+		boolean matches(ItemStack stack) {
+			return ItemTags.getAllTags().getTagOrEmpty(this.tag).contains(stack.getItem());
+		}
+	}
+	*///?}
 
 	static void clear() {
 		BY_ITEM.clear();
@@ -119,7 +139,7 @@ public final class DataItemLights {
 		if (name.startsWith("#")) {
 			var tagId = Identifier.tryParse(name.substring(1));
 			if (tagId != null)
-				BY_TAG.add(new TagRule(TagKey.create(Registries.ITEM, tagId), rule));
+				BY_TAG.add(new TagRule(tagId, rule));
 			return;
 		}
 		var itemId = Identifier.tryParse(name);
@@ -139,7 +159,7 @@ public final class DataItemLights {
 		}
 		for (int i = 0; i < BY_TAG.size(); i++) {
 			var tagRule = BY_TAG.get(i);
-			if (stack.is(tagRule.tag()))
+			if (tagRule.matches(stack))
 				luminance = Math.max(luminance, tagRule.rule().luminance(stack, submergedInWater));
 		}
 		return luminance;

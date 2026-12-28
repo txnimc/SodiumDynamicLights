@@ -30,12 +30,46 @@ val t = extra["target"] as ModTarget
 // }
 
 repositories {
-    // Sodium Options API 2.0.0 is not published yet: its jars come from the sibling project's dist/ folder
-    // (coordinates local:sodium_options_api:<version>+<target>). Replace with the Modrinth coordinates once it is released.
+    // Sodium Options API has no published build for these versions yet: its jars come from the sibling project's dist/
+    // folder (coordinates local:sodium_options_api:<version>+<target>).
     flatDir { dirs(rootProject.file("../sodium-options-api/dist")) }
 }
 
-if (t.loader == "fabric" && t.matches("<1.21")) {
-    // Sodium 0.5 refuses to start on any LWJGL but 3.3.1; Loom's dev runs use a 3.3.2 snapshot. Dev runs only.
-    tasks.withType<JavaExec>().configureEach { systemProperty("sodium.checks.issue2561", "false") }
+if (t.loader == "fabric") {
+    // Dev runs only: ModernFix (it comes with Comparator) can't handle a mod whose files lie in several folders and
+    // reports them as missing, so none of the light files would load. A jar has one root and is not affected.
+    val option = "mixin.perf.resourcepacks=false"
+    val config = file("run/config/modernfix-mixins.properties")
+    if (!config.exists() || option !in config.readLines()) {
+        config.parentFile.mkdirs()
+        config.appendText("$option\n")
+    }
+}
+
+if (t.matches("<1.17")) {
+    // Playtests only: the resource packs of these loaders read one folder per mod (Fabric API: the classes, Forge: the
+    // resources), so the light files of the mod or of src/playtest would be missing. Starts the game from one folder
+    // that holds everything, build/playtest/root, by rewriting the launch file playtest.py reads.
+    // Added this late so that it comes after the action that writes the file.
+    val root = layout.buildDirectory.dir("playtest/root").get().asFile
+    gradle.projectsEvaluated {
+        for (name in listOf("playtestClientLaunch", "playtestServerLaunch")) tasks.findByName(name)?.doLast {
+            val file = outputs.files.singleFile
+            @Suppress("UNCHECKED_CAST")
+            val launch = groovy.json.JsonSlurper().parse(file) as MutableMap<String, Any?>
+            val folders = (launch["outputs"] as List<*>).map { it.toString() }
+            project.sync {
+                from(folders)
+                into(root)
+                duplicatesStrategy = DuplicatesStrategy.INCLUDE
+            }
+            launch["classpath"] = listOf(root.absolutePath) + (launch["classpath"] as List<*>).filter { it !in folders }
+            @Suppress("UNCHECKED_CAST")
+            val environment = launch["environment"] as Map<String, Any?>
+            // Forge takes the first folder for the resources and looks for classes in the others
+            if ("MOD_CLASSES" in environment)
+                launch["environment"] = environment + ("MOD_CLASSES" to "main%%${root.absolutePath}${File.pathSeparator}main%%${root.absolutePath}")
+            file.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(launch)))
+        }
+    }
 }

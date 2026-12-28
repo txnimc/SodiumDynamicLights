@@ -37,16 +37,60 @@ java light_min 10
 java lit_lightmap
 shot 2_torch
 
+# the same with smooth lighting off, then a pig in the torch light (entities are lit in another place)
+java smooth_lighting false
+wait 40
+until chunks
+shot 2b_torch_flat
+java smooth_lighting true
+wait 40
+until chunks
+cmd summon minecraft:pig 3.5 -60 0.5 {NoAI:1b,Tags:["lit"]}
+wait 20
+shot 2c_torch_pig
+cmd kill @e[tag=lit]
+
 # walk: the light follows
 hold forward 20
 wait 40
 java light_min 10
 shot 3_torch_moved
 
-# a dropped glowstone lights up only when entity lights are on (off by default)
 cmd item replace entity @a weapon.mainhand with minecraft:air
 wait 20
 java light_max 0
+
+# a dropped lantern lights up (entity lights are off by default), and the light goes with it when it is removed
+cmd tp @a 0.5 -60 0.5 -90 20
+java entity_lights true
+cmd summon minecraft:item 3.5 -60 0.5 {Item:{id:"minecraft:lantern",Count:1b},PickupDelay:32767}
+wait 30
+java light_min 5
+shot 3b_dropped_lantern
+cmd kill @e[type=minecraft:item]
+wait 20
+java light_max 0
+java entity_lights false
+
+# a block entity another mod gave a light
+java beacon_light 12
+cmd setblock 3 -60 0 minecraft:beacon
+wait 30
+java light_min 5
+cmd setblock 3 -60 0 minecraft:air
+wait 20
+java light_max 0
+
+# item frames keep their own tick: they fall when the block behind them is gone
+cmd setblock 5 -60 0 minecraft:stone
+cmd summon minecraft:item_frame 4 -60 0 {Facing:4b}
+wait 10
+check frame_hangs execute if entity @e[type=minecraft:item_frame]
+cmd setblock 5 -60 0 minecraft:air
+wait 120
+check frame_fell execute unless entity @e[type=minecraft:item_frame]
+cmd kill @e[type=minecraft:item]
+wait 20
 
 # mode off: no light even with a torch
 cmd item replace entity @a weapon.mainhand with minecraft:torch

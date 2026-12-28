@@ -32,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockEntity.class)
 public abstract class BlockEntityMixin implements DynamicLightSource {
+	//? if >=1.17
 	@Final
 	@Shadow
 	protected BlockPos worldPosition;
@@ -130,8 +131,8 @@ public abstract class BlockEntityMixin implements DynamicLightSource {
 
 			if (this.sodium_dynamic_lights$trackedLitChunkPos.isEmpty()) {
 				var chunkPos = new BlockPos.MutableBlockPos(Math.floorDiv(this.worldPosition.getX(), 16),
-						Mth.floorDiv(this.worldPosition.getY(), 16),
-						Mth.floorDiv(this.worldPosition.getZ(), 16));
+						Math.floorDiv(this.worldPosition.getY(), 16),
+						Math.floorDiv(this.worldPosition.getZ(), 16));
 
 				SodiumDynamicLights.updateTrackedChunks(chunkPos, null, this.sodium_dynamic_lights$trackedLitChunkPos);
 

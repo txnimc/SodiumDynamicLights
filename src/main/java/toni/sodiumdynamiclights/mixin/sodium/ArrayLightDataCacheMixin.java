@@ -19,21 +19,18 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = {
-		"me.jellysquid.mods.sodium.client.model.light.data.ArrayLightDataCache",
-		"net.caffeinemc.mods.sodium.client.model.light.data.ArrayLightDataCache"
-	}, remap = false)
+@Mixin(targets = "me.jellysquid.mods.sodium.client.model.light.cache.ArrayLightDataCache", remap = false)
 public abstract class ArrayLightDataCacheMixin {
 
 	@Dynamic
-	@Inject(method = "get(III)I", at = @At("HEAD"), require = 0)
-	private void sodium_dynamic_lights$storeLightPos(int x, int y, int z, CallbackInfoReturnable<Integer> cir) {
+	@Inject(method = "get(III)J", at = @At("HEAD"), require = 0)
+	private void sodium_dynamic_lights$storeLightPos(int x, int y, int z, CallbackInfoReturnable<Long> cir) {
 		if (!SodiumDynamicLights.get().config.getDynamicLightsMode().isEnabled())
 			return;
 
 		// Store the current light position.
 		// This is possible under smooth lighting scenarios, because AoFaceData in Sodium runs a get() call
-		// before getting the lightmap.
+		// before getting the lightmap. FlatLightPipeline does the same in these versions, so it needs no mixin.
 		SodiumDynamicLightHandler.POS.get().set(x, y, z);
 	}
 }

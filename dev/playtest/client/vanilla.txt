@@ -1,0 +1,43 @@
+# The held torch in Minecraft's own renderer, without Sodium: smooth lighting, flat lighting, an entity in the light,
+# mode off. Run it with the environment variable ORG_GRADLE_PROJECT_deps.dev_mods_client set to nothing (--no-dev-mods
+# would leave out Comparator too, and then the game never opens the world).
+
+hud off
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd time set 18000
+cmd gamemode creative @a
+cmd tp @a 0.5 -60 0.5 -90 20
+cmd item replace entity @a weapon.mainhand with minecraft:air
+wait 40
+until chunks
+
+java mod_loaded
+java config_is mode=REALTIME
+camera back
+wait 20
+java light_max 0
+shot 1_dark
+cmd item replace entity @a weapon.mainhand with minecraft:torch
+wait 40
+java light_min 10
+java lit_lightmap
+shot 2_torch
+java smooth_lighting false
+wait 40
+until chunks
+shot 3_torch_flat
+java smooth_lighting true
+cmd summon minecraft:pig 3.5 -60 0.5 {NoAI:1b,Tags:["lit"]}
+wait 40
+until chunks
+shot 4_torch_pig
+cmd kill @e[tag=lit]
+java set_mode OFF
+wait 30
+java light_max 0
+shot 5_mode_off
+java set_mode REALTIME
+cmd item replace entity @a weapon.mainhand with minecraft:air
+
+logged director_ran /\[playtest\] finished/

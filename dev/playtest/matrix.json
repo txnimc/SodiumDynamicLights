@@ -34,6 +34,13 @@
         "mode": "client",
         "script": "client/lights.txt"
       }
+    ],
+    "vanilla": [
+      {
+        "targets": "all",
+        "mode": "client",
+        "script": "client/vanilla.txt"
+      }
     ]
   }
 }

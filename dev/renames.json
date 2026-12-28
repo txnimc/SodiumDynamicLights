@@ -1,4 +1,12 @@
 [
+  {"regex": "\\b(this|entity)\\.level\\(\\)", "to": "$1.level", "when": "<1.20"},
+  {"regex": "\\bBlockPos\\.containing\\(", "to": "new BlockPos(", "when": "<1.19.4"},
+  {"from": "net.minecraft.core.registries.Registries;", "to": "net.minecraft.core.Registry;", "when": "<1.19.3"},
+  {"regex": "\\bRegistries\\.(ITEM|ENTITY_TYPE)\\b", "to": "Registry.$1_REGISTRY", "when": "<1.19.3"},
+  {"from": "resource.open()", "to": "resource.getInputStream()", "when": "<1.19"},
+  {"regex": "\\bthis\\.isRemoved\\(\\)", "to": "this.removed", "when": "<1.17"},
+  {"from": ".isCurrentlyGlowing()", "to": ".isGlowing()", "when": "<1.17"},
+  {"regex": "\\bJsonParser\\.parseReader\\(", "to": "new JsonParser().parse(", "when": "<1.17"},
   {"regex": "\\bIdentifier\\b", "to": "ResourceLocation", "when": "<1.21.11"},
   {"regex": "\\bEntityTypes\\b", "to": "EntityType", "when": "<26.3"},
   {"from": "net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile", "to": "net.minecraft.world.entity.projectile.AbstractHurtingProjectile", "when": "<1.21.11"},

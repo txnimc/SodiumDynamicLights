@@ -9,7 +9,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+//? if >=1.18.2 {
 import net.minecraft.tags.TagKey;
+//?} else {
+/*import net.minecraft.tags.EntityTypeTags;
+*///?}
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import toni.sodiumdynamiclights.SodiumDynamicLights;
@@ -38,8 +42,24 @@ public final class DataEntityLights {
 		int of(Entity entity);
 	}
 
+	//? if >=1.18.2 {
 	private record TagRule(TagKey<EntityType<?>> tag, Luminance luminance) {
+		TagRule(Identifier tagId, Luminance luminance) {
+			this(TagKey.create(Registries.ENTITY_TYPE, tagId), luminance);
+		}
+
+		boolean matches(Entity entity) {
+			return entity.getType().is(this.tag);
+		}
 	}
+	//?} else {
+	/*private record TagRule(Identifier tag, Luminance luminance) {
+		// looked up every time: the server sends the tags after the files were read, and again after a /reload
+		boolean matches(Entity entity) {
+			return EntityTypeTags.getAllTags().getTagOrEmpty(this.tag).contains(entity.getType());
+		}
+	}
+	*///?}
 
 	/** A file this reader can't follow. */
 	private static final class Unsupported extends RuntimeException {
@@ -51,8 +71,18 @@ public final class DataEntityLights {
 	public static void load(ResourceManager resourceManager) {
 		BY_TYPE.clear();
 		BY_TAG.clear();
+		//? if >=1.19 {
 		resourceManager.listResources("dynamiclights/entity", path -> path.getPath().endsWith(".json"))
 				.forEach(DataEntityLights::load);
+		//?} else {
+		/*for (var id : resourceManager.listResources("dynamiclights/entity", name -> name.endsWith(".json"))) {
+			try (var resource = resourceManager.getResource(id)) {
+				load(id, resource);
+			} catch (IOException e) {
+				SodiumDynamicLights.LOG.warn("Failed to load entity light \"{}\": {}", id, e.toString());
+			}
+		}
+		*///?}
 	}
 
 	private static void load(Identifier resourceId, Resource resource) {
@@ -120,7 +150,7 @@ public final class DataEntityLights {
 		if (name.startsWith("#")) {
 			var tagId = Identifier.tryParse(name.substring(1));
 			if (tagId != null)
-				BY_TAG.add(new TagRule(TagKey.create(Registries.ENTITY_TYPE, tagId), luminance));
+				BY_TAG.add(new TagRule(tagId, luminance));
 			return;
 		}
 		var typeId = Identifier.tryParse(name);
@@ -142,7 +172,7 @@ public final class DataEntityLights {
 		}
 		for (int i = 0; i < BY_TAG.size(); i++) {
 			var tagRule = BY_TAG.get(i);
-			if (BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(entity.getType()).is(tagRule.tag()))
+			if (tagRule.matches(entity))
 				luminance = Math.max(luminance, tagRule.luminance().of(entity));
 		}
 		return luminance;
