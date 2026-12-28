@@ -13,4 +13,6 @@ repositories {
 dependencies {
     // uploads to Modrinth and CurseForge (ModTarget.configurePublishing)
     implementation("me.modmuss50:mod-publish-plugin:2.2.1")
+    // Java 17 class files to Java 8 for Minecraft 1.16.5 (ModTarget.downgradeJava)
+    implementation("xyz.wagyourtail.jvmdowngrader:jvmdowngrader:${property("jvmdowngrader")}")
 }

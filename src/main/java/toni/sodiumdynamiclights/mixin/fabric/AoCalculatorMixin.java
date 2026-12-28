@@ -10,8 +10,7 @@
 package toni.sodiumdynamiclights.mixin.fabric;
 
 // Fabric API's Indigo renderer, used when Sodium is not installed (Minecraft before 26.1).
-//? if <26.1 {
-/*import toni.sodiumdynamiclights.SodiumDynamicLights;
+import toni.sodiumdynamiclights.SodiumDynamicLights;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,4 +30,3 @@ public abstract class AoCalculatorMixin {
 		SodiumDynamicLights.onGetLightColor(level, pos, cir);
 	}
 }
-*///?}

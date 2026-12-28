@@ -80,11 +80,7 @@ public class SodiumDynamicLights {
 	}
 
 	public static Identifier id(String namespace, String path) {
-		//? if >=1.21 {
-		return Identifier.fromNamespaceAndPath(namespace, path);
-		//?} else {
-		/*return new Identifier(namespace, path);
-		*///?}
+		return new Identifier(namespace, path);
 	}
 
 	/** Client start (called once by SodiumDynamicLightsClient). */
@@ -101,11 +97,7 @@ public class SodiumDynamicLights {
 	public static void onGetLightColor(net.minecraft.world.level.BlockGetter level, BlockPos pos, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> cir) {
 		var mod = INSTANCE;
 		if (mod == null || !mod.config.getDynamicLightsMode().isEnabled() || mod.lightSourcesSnapshot.length == 0) return;
-		//? if >=1.21.2 {
-		boolean solid = level.getBlockState(pos).isSolidRender();
-		//?} else {
-		/*boolean solid = level.getBlockState(pos).isSolidRender(level, pos);
-		*///?}
+		boolean solid = level.getBlockState(pos).isSolidRender(level, pos);
 		if (!solid) cir.setReturnValue(mod.getLightmapWithDynamicLight(pos, cir.getReturnValue()));
 	}
 
@@ -428,11 +420,7 @@ public class SodiumDynamicLights {
 
 	public static void scheduleChunkRebuild(@NotNull LevelRenderer renderer, int x, int y, int z) {
 		if (Minecraft.getInstance().level != null) {
-			//? if >=26.3 {
-			((WorldRendererAccessor) Minecraft.getInstance().levelExtractor).sodium_dynamic_lights$scheduleChunkRebuild(x, y, z, false);
-			//?} else {
-			/*((WorldRendererAccessor) renderer).sodium_dynamic_lights$scheduleChunkRebuild(x, y, z, false);
-			*///?}
+			((WorldRendererAccessor) renderer).sodium_dynamic_lights$scheduleChunkRebuild(x, y, z, false);
 		}
 	}
 
@@ -487,8 +475,6 @@ public class SodiumDynamicLights {
 			if (!equipped.isEmpty())
 				luminance = Math.max(luminance, SodiumDynamicLights.getLuminanceFromItemStack(equipped, submergedInFluid));
 		}
-
-
 
 		return luminance;
 	}

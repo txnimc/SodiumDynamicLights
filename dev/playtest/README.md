@@ -105,7 +105,7 @@ Prefix a line with a version predicate to run it only there: `[>=1.21.11] cmd ga
 | `java <name> [argument]` | a check written in Java (below), optionally with an argument (the rest of the line) |
 | `screen <name> <ClassName\|none>` | a check: the open screen's class (simple or full name), or no screen |
 | `logged <name> /<regex>/` | a check: after the run, playtest.py looks for the regex in the game log |
-| `press <key>` | click a key binding once: `jump`, `inventory`, `key.forward`, or your mod's `key.sodium_dynamic_lights.foo` |
+| `press <key>` | click a key binding once: `jump`, `inventory`, `key.forward`, or your mod's `key.examplemod.foo` |
 | `hold <key> <ticks>` | hold a key binding down for that long (the script goes on meanwhile; add a `wait`) |
 | `release <key>` | let go early |
 | `look <yaw> <pitch>` | turn the player (yaw -90 = east, +x) |
@@ -173,7 +173,7 @@ until calm
 perf start closed
 wait 200
 perf stop
-press key.sodium_dynamic_lights.open
+press key.examplemod.open
 until screen MyScreen
 perf start open
 wait 200

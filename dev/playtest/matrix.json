@@ -3,7 +3,7 @@
     "quick": [
       {
         "targets": [
-          "26.4.1-fabric"
+          "1.19.2-fabric"
         ],
         "mode": "server",
         "script": "server/smoke.txt"

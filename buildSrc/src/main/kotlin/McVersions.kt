@@ -29,15 +29,18 @@ object McVersions {
 
     /** The first version of the next minor line: 1.21.1 -> 1.22, 26.1.2 -> 26.2 (for `[mc, next)` dependency ranges). */
     fun nextMinor(mc: String): String {
+        // 1.19.3 moved the registries: a 1.19.2 jar does not run there
+        if (mc == "1.19.2") return "1.19.3"
         val p = parts(mc)
         return "${p[0]}.${p.getOrElse(1) { 0 } + 1}"
     }
 
-    /** The Java release a Minecraft version runs on: 17 up to 1.20.4, 21 for 1.20.5 - 1.21.11, 25 for 26.x. */
+    /** The Java release a Minecraft version runs on: 8 up to 1.16.5, 17 up to 1.20.4, 21 for 1.20.5 - 1.21.11, 25 for 26.x. */
     fun javaFor(mc: String): Int = when {
         compare(mc, "26") >= 0 -> 25
         compare(mc, "1.20.5") >= 0 -> 21
-        else -> 17
+        compare(mc, "1.17") >= 0 -> 17
+        else -> 8
     }
 
     private val OPS = listOf(">=", "<=", ">", "<", "=")

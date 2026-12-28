@@ -9,8 +9,7 @@
 
 package toni.sodiumdynamiclights.mixin;
 
-//? if <26.1 {
-/*import toni.sodiumdynamiclights.SodiumDynamicLights;
+import toni.sodiumdynamiclights.SodiumDynamicLights;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import org.spongepowered.asm.mixin.Mixin;
@@ -43,4 +42,3 @@ public class DebugScreenOverlayMixin {
 		list.add(builder.toString());
 	}
 }
-*///?}

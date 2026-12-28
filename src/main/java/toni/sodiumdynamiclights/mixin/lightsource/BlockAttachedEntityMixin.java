@@ -16,15 +16,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
-//? if >=1.21 {
-import net.minecraft.world.entity.decoration.BlockAttachedEntity;
-
-@Mixin(BlockAttachedEntity.class)
-//?} else {
-/*import net.minecraft.world.entity.decoration.HangingEntity;
+import net.minecraft.world.entity.decoration.HangingEntity;
 
 @Mixin(HangingEntity.class)
-*///?}
 public abstract class BlockAttachedEntityMixin extends Entity implements DynamicLightSource {
 	public BlockAttachedEntityMixin(EntityType<?> type, Level level) {
 		super(type, level);
@@ -32,9 +26,6 @@ public abstract class BlockAttachedEntityMixin extends Entity implements Dynamic
 
 	@Override
 	public void tick() {
-		//? if >=1.21 {
-		super.tick();
-		//?}
 		// We do not want to update the entity on the server.
 		if (this.level().isClientSide()) {
 			if (this.isRemoved()) {

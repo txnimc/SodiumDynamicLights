@@ -22,10 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
 import net.minecraft.world.level.block.state.properties.Property;
-//? if >=1.21 {
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.BlockItemStateProperties;
-//?}
 
 import java.util.Optional;
 
@@ -172,14 +168,7 @@ public abstract class ItemLightSource {
 		}
 
 		static int getLuminance(ItemStack stack, BlockState state) {
-			//? if >=1.21 {
-			var nbt = stack.getComponents().getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
-
-			if (!nbt.isEmpty()) {
-				state = nbt.apply(state);
-			}
-			//?} else {
-			/*var nbt = stack.getTag();
+			var nbt = stack.getTag();
 
 			if (nbt != null) {
 				var blockStateTag = nbt.getCompound("BlockStateTag");
@@ -192,7 +181,6 @@ public abstract class ItemLightSource {
 					}
 				}
 			}
-			*///?}
 
 			return state.getLightEmission();
 		}

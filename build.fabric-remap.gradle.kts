@@ -1,7 +1,7 @@
-// Fabric on Minecraft 1.x: the game ships intermediary names, so the mod is built against Mojang mappings and
+// Fabric on Minecraft 1.x (Architectury Loom, which works like Fabric Loom here): the game ships intermediary names, so the mod is built against Mojang mappings and
 // remapped to intermediary (remapJar). Mixins get a refmap from the legacy annotation processor.
 plugins {
-    id("net.fabricmc.fabric-loom-remap")
+    id("dev.architectury.loom-remap")
     id("dev.kikugie.fletching-table.mixin")
 }
 
@@ -57,4 +57,5 @@ t.mixinPackage?.let {
     }
 }
 
+t.downgradeJava()
 t.applyModHook()

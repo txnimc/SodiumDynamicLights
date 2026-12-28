@@ -1,6 +1,5 @@
-// Forge 1.20.1 (and older) with ModDevGradle Legacy: developed against Mojang names, shipped reobfuscated to SRG.
+// Forge 1.17 to 1.20.1 with ModDevGradle Legacy: developed against Mojang names, shipped reobfuscated to SRG.
 // The reobfuscated jar lands in build/libs (the dev jar in build/devlibs); mixins need the refmap made here.
-// Forge 1.20.1 jars also load on NeoForge 1.20.1 (47.1.x).
 plugins {
     id("net.neoforged.moddev.legacyforge")
     id("dev.kikugie.fletching-table.mixin")

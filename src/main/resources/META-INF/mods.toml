@@ -1,4 +1,4 @@
-# Forge 1.20.1. Mixins are listed in the jar manifest (MixinConfigs), not here.
+# Mixins are listed in the jar manifest (MixinConfigs), not here.
 modLoader = "javafml"
 loaderVersion = "[0,)"
 license = "${license}"

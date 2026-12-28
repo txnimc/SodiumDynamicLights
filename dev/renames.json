@@ -5,5 +5,15 @@
   {"from": "net.minecraft.world.entity.vehicle.minecart.AbstractMinecart", "to": "net.minecraft.world.entity.vehicle.AbstractMinecart", "when": "<1.21.11"},
   {"from": "entityChunkPos.x()", "to": "entityChunkPos.x", "when": "<1.21.11"},
   {"from": "entityChunkPos.z()", "to": "entityChunkPos.z", "when": "<1.21.11"},
-  {"from": "Math.clamp(", "to": "Mth.clamp(", "when": "<26.4"}
+  {"from": "Math.clamp(", "to": "Mth.clamp(", "when": "<26.4"},
+  {"from": "org.slf4j.LoggerFactory", "to": "org.apache.logging.log4j.LogManager", "when": "<1.17"},
+  {"from": "org.slf4j.Logger", "to": "org.apache.logging.log4j.Logger", "when": "<1.17"},
+  {"regex": "\\bLoggerFactory\\.getLogger\\(", "to": "LogManager.getLogger(", "when": "<1.17"},
+  {"from": "com.mojang.logging.LogUtils", "to": "org.apache.logging.log4j.LogManager", "when": "<1.17"},
+  {"regex": "\\bLogUtils\\.getLogger\\(", "to": "LogManager.getLogger(", "when": "<1.17"},
+  {"regex": "\\bComponent\\.empty\\(\\)", "to": "new net.minecraft.network.chat.TextComponent(\"\")", "when": "<1.19"},
+  {"regex": "(?<![\\w.])(net\\.minecraft\\.network\\.chat\\.)?Component\\.literal\\(", "to": "new net.minecraft.network.chat.TextComponent(", "when": "<1.19"},
+  {"regex": "(?<![\\w.])(net\\.minecraft\\.network\\.chat\\.)?Component\\.translatable\\(", "to": "new net.minecraft.network.chat.TranslatableComponent(", "when": "<1.19"},
+  {"from": "net.minecraft.core.registries.BuiltInRegistries", "to": "net.minecraft.core.Registry", "when": "<1.19.3"},
+  {"regex": "\\bBuiltInRegistries\\.", "to": "Registry.", "when": "<1.19.3"}
 ]

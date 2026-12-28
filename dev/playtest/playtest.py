@@ -138,6 +138,40 @@ def matches(version: str, predicate: str) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# one script for every version: the same rewriting as OldCommands.java in Comparator (client scripts are done there)
+
+NUMBER = re.compile(r"-?\d+(\.\d+)?$")
+COORDINATE = re.compile(r"(-?\d+(\.\d+)?|[~^](-?\d*(\.\d+)?))$")
+
+
+def old_command(command: str, mc: str) -> str:
+    """Below 1.18 a flat world has its grass at y 3, not -61: every position moves up by 64. Below 1.17 `item replace`
+    is `replaceitem`."""
+    if compare(mc, "1.17") < 0:
+        command = re.sub(r"\bitem replace (entity \S+ \S+|block \S+ \S+ \S+ \S+) with ", r"replaceitem \1 ", command)
+    if compare(mc, "1.18") >= 0:
+        return command
+
+    def up(y: str) -> str:
+        return str(float(y) + 64) if "." in y else str(int(y) + 64)
+
+    w = re.sub(r"([\[,]y=)(-?\d+(?:\.\d+)?)", lambda m: m[1] + up(m[2]), command).split(" ")
+    i, boxes = 0, False
+    while i < len(w):
+        boxes = boxes or w[i] in ("fill", "clone")
+        end = i
+        while end < len(w) and COORDINATE.match(w[end]):
+            end += 1
+        for at in range(i, end - 2, 3):
+            if NUMBER.match(w[at + 1]):
+                w[at + 1] = up(w[at + 1])
+            if not boxes:
+                break
+        i = max(end, i + 1)
+    return " ".join(w)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # scripts
 
 
@@ -165,6 +199,8 @@ def parse_script(path: Path, mc: str, ops: set[str] | None) -> list[tuple[int, s
             line = g.group(2).strip()
         op, _, arg = line.partition(" ")
         op, arg = op.lower(), arg.strip()
+        if op in ("cmd", "check", "expect"):
+            arg = old_command(arg, mc)
         if ops is not None and op not in ops:
             raise ScriptError(f"{path.name} line {n}: unknown server step {op!r} (one of {', '.join(sorted(ops))})")
         if op == "expect" and not EXPECT.match(arg):
@@ -329,10 +365,15 @@ class Game:
         launch["jvmArgs"] = list(jvm_args) + launch["jvmArgs"]
         self.values = {MARKERS[k]: (Path(v).as_posix() if v else None) for k, v in values.items()}
         self.files = log.parent
-        classpath = self.files / f"{mode}.classpath.args"
-        joined = os.pathsep.join(launch["classpath"]).replace("\\", "\\\\")
-        classpath.write_text(f'-cp\n"{joined}"\n', encoding="utf-8")
-        cmd = [launch["java"]] + self._fill(launch["jvmArgs"]) + ["@" + str(classpath), launch["mainClass"]] + self._fill(launch["args"])
+        if launch.get("javaVersion", 17) < 9:
+            # Java 8 (1.16.5) reads no argument files: the class path goes in the environment, which holds 32000 characters
+            launch["environment"] = {**launch.get("environment", {}), "CLASSPATH": os.pathsep.join(launch["classpath"])}
+            cmd = [launch["java"]] + self._fill(launch["jvmArgs"]) + [launch["mainClass"]] + self._fill(launch["args"])
+        else:
+            classpath = self.files / f"{mode}.classpath.args"
+            joined = os.pathsep.join(launch["classpath"]).replace("\\", "\\\\")
+            classpath.write_text(f'-cp\n"{joined}"\n', encoding="utf-8")
+            cmd = [launch["java"]] + self._fill(launch["jvmArgs"]) + ["@" + str(classpath), launch["mainClass"]] + self._fill(launch["args"])
         if xvfb:
             if not shutil.which("xvfb-run"):
                 sys.exit("--xvfb needs xvfb-run (apt install xvfb)")
@@ -559,13 +600,13 @@ def out_dir(target: str, mode: str, script: Path | None) -> Path:
     return d
 
 
-def prepare_server_dir(run: Path, port: int, rcon_port: int):
+def prepare_server_dir(run: Path, port: int, rcon_port: int, mc: str):
     run.mkdir(parents=True, exist_ok=True)
     (run / "eula.txt").write_text("eula=true\n", encoding="utf-8")
     merge_properties(run / "server.properties", {
         "online-mode": "false", "server-ip": "127.0.0.1", "server-port": str(port),
         "enable-rcon": "true", "rcon.port": str(rcon_port), "rcon.password": "playtest", "broadcast-rcon-to-ops": "false",
-        "level-type": "minecraft\\:flat", "generate-structures": "false", "spawn-protection": "0", "difficulty": "peaceful",
+        "level-type": "minecraft\\:flat" if compare(mc, "1.19") >= 0 else "flat", "generate-structures": "false", "spawn-protection": "0", "difficulty": "peaceful",
         "view-distance": "6", "simulation-distance": "6", "sync-chunk-writes": "false", "pause-when-empty-seconds": "0",
         "white-list": "false", "enforce-whitelist": "false", "motd": "playtest",
     }, "=")
@@ -580,7 +621,7 @@ def run_server(target: str, script: Path | None, fresh: bool, boot_timeout: floa
     if fresh:
         shutil.rmtree(run / "saves" / WORLD, ignore_errors=True)
     port, rcon_port = free_port(), free_port()
-    prepare_server_dir(run, port, rcon_port)
+    prepare_server_dir(run, port, rcon_port, mc)
     pid_file = out / "pid"
     if not launch_file(target, "server").is_file():
         return finish(target, "server", script, out, [not_built(target)], [], time.time())
@@ -709,7 +750,7 @@ def client_world(target: str, fresh: bool, boot_timeout: float, world: Path | No
     }, ":")
     if not target.endswith("-fabric"):
         # no loader-made early loading window: it opens before the game can be told not to take the focus
-        merge_properties(run / "config" / "fml.toml", {"earlyWindowControl": "false"}, " = ")
+        merge_properties(run / "config" / "fml.toml", {"earlyWindowControl": "false", "splashscreen": "false"}, " = ")
     if SHADERS is not None:
         # Iris and Oculus: the pack, or shaders off
         if SHADERS:
