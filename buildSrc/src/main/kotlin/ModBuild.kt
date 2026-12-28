@@ -350,7 +350,7 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
                 }
             }
         }
-        p.tasks.named("jar", Jar::class.java).configure { from(p.rootProject.file("LICENSE")) }
+        p.tasks.named("jar", Jar::class.java).configure { from(listOf("LICENSE", "LICENSE.md").map(p.rootProject::file).filter { it.exists() }) }
 
         // Modrinth and Curse maven, each only for its own group (deps.dev_mods, deps.compile_mods)
         p.repositories.exclusiveContent {
