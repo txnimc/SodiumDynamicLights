@@ -9,9 +9,9 @@
 
 package toni.sodiumdynamiclights.mixin;
 
-// Minecraft before 26.3: the level renderer marks sections for a rebuild and draws the level.
-// From 26.3 on that is the level extractor (the second class here).
-//? if <26.3 {
+// Minecraft before 26.2: the level renderer marks sections for a rebuild and draws the level.
+// From 26.2 on that is the level extractor (the second class here).
+//? if <26.2 {
 /*import toni.sodiumdynamiclights.SodiumDynamicLights;
 import toni.sodiumdynamiclights.accessor.WorldRendererAccessor;
 import net.minecraft.client.renderer.LevelRenderer;

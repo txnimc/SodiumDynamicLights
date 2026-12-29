@@ -22,6 +22,8 @@ plugins {
 // configured by versions/<mc>-<loader>/gradle.properties. Add or remove entries here; the folder must exist.
 val targets = listOf(
     "26.4.1-fabric", "26.4.1-neoforge",
+    "26.3-fabric", "26.3-neoforge",
+    "26.2-fabric", "26.2-neoforge",
     "26.1.2-fabric", "26.1.2-neoforge",
     "1.21.1-fabric", "1.21.1-neoforge",
     "1.20.1-fabric", "1.20.1-forge",

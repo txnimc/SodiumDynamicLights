@@ -297,9 +297,9 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
             "loader" to loader,
             // 1.21.9 replaced pack_format with a supported range
             "pack" to if (matches(">=1.21.9")) "\"min_format\": $pack, \"max_format\": $pack" else "\"pack_format\": $pack",
-            // NeoForge for 26.3 deprecates logoFile (a load warning, which shows a warning screen) for bannerFile /
+            // NeoForge from 26.2 on deprecates logoFile (a load warning, which shows a warning screen) for bannerFile /
             // iconFile (square icons, like ours); older NeoForge only knows logoFile
-            "icon_key" to if (matches(">=26.3")) "iconFile" else "logoFile",
+            "icon_key" to if (matches(">=26.2")) "iconFile" else "logoFile",
         )
     }
 

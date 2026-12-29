@@ -428,7 +428,7 @@ public class SodiumDynamicLights {
 
 	public static void scheduleChunkRebuild(@NotNull LevelRenderer renderer, int x, int y, int z) {
 		if (Minecraft.getInstance().level != null) {
-			//? if >=26.3 {
+			//? if >=26.2 {
 			((WorldRendererAccessor) Minecraft.getInstance().levelExtractor).sodium_dynamic_lights$scheduleChunkRebuild(x, y, z, false);
 			//?} else {
 			/*((WorldRendererAccessor) renderer).sodium_dynamic_lights$scheduleChunkRebuild(x, y, z, false);

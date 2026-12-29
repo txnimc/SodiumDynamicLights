@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- Added 26.2 and 26.3 versions
+
 ## 2.0.2
 
 - Updated to 26.4.1

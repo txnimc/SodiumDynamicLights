@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Dynamic light in the light color vanilla works out for a block position: what block entity renderers, particles
  * and (without Sodium) chunk meshes use. The method moved twice, so there is one version of this class per era.
  */
-//? if >=26.3 {
+//? if >=26.2 {
 @Mixin(net.minecraft.util.LightCoordsUtil.class)
 public abstract class LightCoordsMixin {
 	@Inject(

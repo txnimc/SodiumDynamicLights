@@ -1,7 +1,7 @@
 {
   "about": "Template files in this mod (never edit them here). Written by sync_template.py.",
-  "version": 11,
-  "synced": "2026-12-24",
+  "version": 12,
+  "synced": "2026-12-29",
   "tokens": {
     "package": "toni.sodiumdynamiclights",
     "class": "SodiumDynamicLights",
@@ -33,7 +33,7 @@
     "buildSrc/build.gradle.kts": "9af146ef1f5850be11a6",
     "buildSrc/settings.gradle.kts": "b8470bc512f9ada4677c",
     "buildSrc/src/main/kotlin/McVersions.kt": "b4ef2b12b20fdcaad021",
-    "buildSrc/src/main/kotlin/ModBuild.kt": "f0ae9d4b8928ab9743e4",
+    "buildSrc/src/main/kotlin/ModBuild.kt": "d04d6790560fdabed403",
     "buildSrc/src/main/kotlin/Renames.kt": "1b3dff1a6102d9ecb216",
     "buildSrc/src/main/kotlin/SrgNames.kt": "59d51135b8181bb4754e",
     "dev/playtest/README.md": "f3fd93da1ec83e5dd035",
