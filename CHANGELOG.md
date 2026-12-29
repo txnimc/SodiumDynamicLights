@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2 for older versions
+
+- Port to 1.19.2, 1.18.2 and 1.16.5
+
 ## 2.0.2
 
 - Updated to 26.4.1

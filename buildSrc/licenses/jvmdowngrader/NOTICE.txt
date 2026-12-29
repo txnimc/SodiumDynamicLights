@@ -1,0 +1,7 @@
+This jar contains helper classes from JvmDowngrader 2.0.1 (the classes in the "jvmdg" package).
+They stand in for newer Java classes, so that the mod runs on Java 8. The build moved them into the mod's own package.
+
+JvmDowngrader: Copyright (C) 2024 William Gray, https://github.com/unimined/JvmDowngrader
+License: GNU Lesser General Public License, version 2.1, see LGPL-2.1.md beside this file.
+The rest of this jar is under the mod's own license. Its source code and build files, from which the jar can be
+rebuilt with another version of JvmDowngrader, are in the mod's GitHub repository.

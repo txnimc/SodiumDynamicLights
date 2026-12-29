@@ -413,6 +413,8 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
             inputs.property("jvmdgTarget", runtimeJava)
             doLast { JavaDowngrade.classes(destinationDirectory.get().asFile, classpath.files, stubs.files, runtimeJava, temporaryDir) }
         }
+        // the licence of the stand-ins that shade() adds (LGPL 2.1) goes with them
+        p.tasks.named("jar", Jar::class.java).configure { from(p.rootProject.file("buildSrc/licenses")) { into("META-INF/licenses") } }
         val shadeInto = prop("mod.group").replace('.', '/') + "/jvmdg/"
         p.tasks.named("remapJar", org.gradle.api.tasks.bundling.AbstractArchiveTask::class.java).configure {
             inputs.files(shims).withPropertyName("jvmdgShims")
