@@ -17,5 +17,21 @@
   "sodium_dynamic_lights.tooltip.mode.3": "%s é a iluminação dinâmica suave.",
   "sodium_dynamic_lights.tooltip.self_light_source": "Permite iluminação dinâmica em primeira pessoa. É recomendável desativar isso se você estiver usando sombreadores com iluminação dinâmica própria.",
   "sodium_dynamic_lights.tooltip.tnt_lighting": "Define o modo da iluminação dinâmica da Dinamite. \n- %s desativa a iluminação dinâmica da Dinamite.\n- %s aplica uma luminância constante.\n- %s aplica uma luminância dinâmica.",
-  "sodium_dynamic_lights.tooltip.water_sensitive": "Habilita a verificação de fontes de luz sensíveis à água. Isso significa que alguns itens não irão emitir luz enquanto estiverem submersos em água."
+  "sodium_dynamic_lights.tooltip.water_sensitive": "Habilita a verificação de fontes de luz sensíveis à água. Isso significa que alguns itens não irão emitir luz enquanto estiverem submersos em água.",
+
+  "sodium.dynamiclights.options.page": "Luzes dinâmicas",
+  "sodium.dynamiclights.options.mode": "Modo de qualidade",
+  "sodium.dynamiclights.options.mode.desc": "Configura a taxa de atualização das fontes de luz dinâmicas.",
+  "sodium.dynamiclights.options.self": "Iluminação de itens na mão",
+  "sodium.dynamiclights.options.self.desc": "Habilita a iluminação dinâmica em primeira pessoa. É recomendável desativar isso se você estiver usando sombreadores com iluminação dinâmica própria.",
+  "sodium.dynamiclights.options.entities": "Iluminação dinâmica de entidades",
+  "sodium.dynamiclights.options.entities.desc": "Se ativado, entidades (como criaturas e itens largados) terão iluminação dinâmica.",
+  "sodium.dynamiclights.options.blockentities": "Iluminação dinâmica de entidades de blocos",
+  "sodium.dynamiclights.options.blockentities.desc": "Se ativado, entidades de blocos terão iluminação dinâmica.",
+  "sodium.dynamiclights.options.underwater": "Apagar debaixo d'água",
+  "sodium.dynamiclights.options.underwater.desc": "Habilita a verificação de fontes de luz sensíveis à água. Isso significa que alguns itens não irão emitir luz enquanto estiverem submersos em água.",
+  "sodium.dynamiclights.options.tnt": "Qualidade da iluminação da Dinamite",
+  "sodium.dynamiclights.options.tnt.desc": "Configura a taxa de atualização da iluminação da Dinamite.",
+  "sodium.dynamiclights.options.creeper": "Qualidade da iluminação do Creeper",
+  "sodium.dynamiclights.options.creeper.desc": "Configura a taxa de atualização da iluminação do Creeper."
 }
